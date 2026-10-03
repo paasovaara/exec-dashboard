@@ -1,0 +1,27 @@
+schema: spec-driven
+
+context: |
+  Exec Dashboard: personal executive dashboard (Eisenhower matrix, critical objectives, activity).
+  Product requirements: requirements.md. Agent workflow: AGENTS.md.
+  Stack: TypeScript (strict) monorepo, npm workspaces (apps/frontend, packages/shared, ...),
+  React + Vite + Tailwind, Vitest for unit/integration, Playwright for UI/offline e2e.
+  UI is designed in Claude Design; handoffs live in design/<change-name>/.
+
+rules:
+  proposal:
+    - State non-goals explicitly.
+    - Mark any change to existing behavior as a requirement change for human review.
+  specs:
+    - Every requirement needs at least one testable scenario (WHEN/THEN).
+  design:
+    - Keep it short; record only decisions a reviewer or implementer needs.
+  tasks:
+    - Prefix each task with a tier tag: [S] mechanical/single-file, [M] normal feature work in a few files, [L] major refactoring, cross-cutting or risky (split further where it can be done safely; otherwise it goes to the senior implementer).
+    - Add [UI] to tasks that change visuals and name the design/<change-name>/ file they implement.
+    - Each task lists the spec scenarios it covers and includes its tests; tests are part of the task, not a separate later task.
+    - Size tasks so one subagent can finish one in a single pass; order them by dependency and note which are independent.
+
+operations:
+  apply:
+    guidance:
+      - Use /harness:build for implementation; it adds the human confirm gate, tiered dispatch and review.
