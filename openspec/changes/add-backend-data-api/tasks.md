@@ -16,7 +16,7 @@ Two chains can run in parallel because they touch disjoint files:
   - Leave the existing schemas unchanged.
   - Vitest unit tests cover these sync-api "Change format" scenarios at schema level: valid task upsert, unknown field, wrong field type, empty upsert, oversized string, and the 10,000-character metadata limit. Also test a `null` on a required field and `compareClock` ordering (wallMs, then counter, then deviceId, then seq).
   - Verify: `npm test -w @exec-dashboard/shared` passes.
-- [ ] 1.2 [L] **Pure merge function.**
+- [x] 1.2 [L] **Pure merge function.**
   - In `packages/shared/src/sync/merge.ts`, implement `applyChange(state | undefined, change, seq)` and `toSnapshot(state)` per design §2.
   - Unit tests cover these sync-api scenarios:
     - New entities must be complete: create without a required field, partial update of an existing entity.

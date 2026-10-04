@@ -58,6 +58,9 @@ export {
   ExportSchema,
   compareClock,
   zodIssuesToWire,
+  EntityStateSchema,
+  applyChange,
+  toSnapshot,
 } from './sync';
 export type {
   EntityType,
@@ -77,4 +80,6 @@ export type {
   ExportData,
   Clock,
   WireIssue,
+  EntityState,
+  ApplyResult,
 } from './sync';
