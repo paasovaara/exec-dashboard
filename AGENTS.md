@@ -36,15 +36,15 @@ Stack: TypeScript monorepo (npm workspaces): `apps/frontend`, `packages/shared`;
 - **Spec is the source of truth.** Implement what the delta specs say, no more. If the spec is wrong or silent, stop and report; do not improvise or narrow it.
 - **Every task ships with tests** that exercise the scenarios the task covers (Vitest for unit/integration, Playwright for UI/offline flows). A task is not done until its tests exist, fail without the change, and pass with it. No test infra yet? Setting it up is its own task, first.
 - **Verify before claiming done.** Run the repo's lint, typecheck and relevant tests and report real output.
-- Only the orchestrator ticks `tasks.md` boxes and writes `.approved`. Implementers and the reviewer do not touch `openspec/`.
+- Only the orchestrator ticks `tasks.md` boxes (after the reviewer's `APPROVE`) and writes `.approved`. Ticking is allowed without re-confirmation: the spec fingerprint ignores checkbox state, but any edit to task text, tiers or other artifacts voids the approval. Implementers and the reviewer do not touch `openspec/`.
 - Keep diffs minimal and in the repo's existing style. No drive-by refactors.
-- **Branches only (`Mode: pr`).** Work on `change/<name>` (created at the confirm gate); never commit or push to `main`. One conventional commit per reviewer-approved task. Never force-push or rewrite pushed history.
+- **Branches only.** Work on `change/<name>` (created at the confirm gate); never commit to `main` except through the human-confirmed merge (local mode) or a merged PR (`Mode: pr`), and never push in `Mode: local`. One conventional commit per reviewer-approved task. Never force-push or rewrite pushed history.
 
 ## Harness mode
 
-**Mode: local** (temporary, until access to an approved GitHub org is sorted out). In local mode there are no branches, pushes or PRs: commits go straight to local `main`, one per reviewer-approved task, and nothing is ever pushed. The human reviews the commit range instead of a PR. To go back to the PR flow, change the line above to `Mode: pr`.
+**Mode: local** (temporary, until access to an approved GitHub org is sorted out). Nothing is ever pushed and no PRs are opened. Work still happens on a local branch `change/<name>`, one commit per reviewer-approved task, never directly on `main`. The human makes exactly two decisions after the spec confirm: (1) **merging `change/<name>` into local `main`** and (2) **archiving the spec** (`/opsx:archive`, which merges delta specs into `openspec/specs/`). Agents ask for each with AskUserQuestion and never merge or archive on their own. To go back to the PR flow, change the line above to `Mode: pr`.
 
-The rest of this section and the branch rules apply only in `Mode: pr`.
+The rest of this section and the push/PR rules apply only in `Mode: pr`.
 
 ## Pull requests and merge policy
 

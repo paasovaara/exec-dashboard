@@ -5,7 +5,7 @@ argument-hint: "<change-name>"
 allowed-tools: Bash(openspec:*), Bash(scripts/harness/*:*), Bash(git:*), Bash(gh:*), Bash(npm:*), Bash(npx:*)
 ---
 
-Read the `Mode:` line in AGENTS.md. Steps marked **(pr)** apply only in `Mode: pr`; in `Mode: local` skip them, work on local `main`, and never push.
+Read the `Mode:` line in AGENTS.md. Steps marked **(pr)** apply only in `Mode: pr`; in `Mode: local` skip them and never push. In both modes work on branch `change/<name>`, never on `main`.
 
 You are the **orchestrator** for OpenSpec change `$ARGUMENTS`. Read `AGENTS.md` first; it defines the roles, models and rules. If no change name was given, run `openspec list --json` and ask which one.
 
@@ -14,7 +14,7 @@ You are the **orchestrator** for OpenSpec change `$ARGUMENTS`. Read `AGENTS.md` 
 1. `openspec validate "<name>" --strict`. On errors, stop and report; do not fix specs yourself.
 2. Read proposal, delta specs, design, tasks. Every task in `tasks.md` must carry a tier tag `[S]`/`[M]`/`[L]` (plus `[UI]` where relevant) and say which spec scenarios it covers. If tags are missing, propose them to the human as a `tasks.md` edit; do not apply without a yes.
 3. Compute `scripts/harness/spec-fingerprint.sh "<name>"`. If `openspec/changes/<name>/.approved` exists and matches, skip to step 2 and say so.
-4. Otherwise present a concise summary to the human: what changes (requirement-level adds/modifies/removes from the delta specs), task list with tiers, open risks, and which UI tasks lack a `design/<name>/` handoff. Then ask for confirmation with AskUserQuestion (options: confirm / needs changes). Only on "confirm", write the fingerprint into `openspec/changes/<name>/.approved`, then **(pr)** create the work branch `change/<name>` from an up-to-date `main` (`git switch -c`; if the planning artifacts are uncommitted, commit them there first as `docs(spec): <name>`). **(pr)** Never work on `main`. In `Mode: local`, commit the planning artifacts on `main` as `docs(spec): <name>` instead (only after the confirm). On "needs changes", stop and hand back to the proposal flow (`/opsx:update`).
+4. Otherwise present a concise summary to the human: what changes (requirement-level adds/modifies/removes from the delta specs), task list with tiers, open risks, and which UI tasks lack a `design/<name>/` handoff. Then ask for confirmation with AskUserQuestion (options: confirm / needs changes). Only on "confirm", write the fingerprint into `openspec/changes/<name>/.approved`, then create the work branch `change/<name>` from `main` if it does not exist (`git switch -c`; in `Mode: pr` from an up-to-date `main`). Commit the planning artifacts there first as `docs(spec): <name>` if uncommitted. Never work on `main`. On "needs changes", stop and hand back to the proposal flow (`/opsx:update`).
 
 No code is written before this file exists with a matching fingerprint. If artifacts change mid-build (fingerprint mismatch), stop and re-confirm.
 
@@ -28,11 +28,17 @@ Use `openspec instructions apply --change "<name>" --json` for the task list and
 2. **Brief the implementer** with only what it needs: task text, the exact spec scenarios, relevant design notes, file paths, the design handoff path for `[UI]`, and the test requirement. Do not pass the whole change.
 3. If it replies `ESCALATE`/`BLOCKED`: escalate one tier (light → implementer → senior), or stop and ask the human if the cause is the spec. A spec gap is never patched by an agent.
 4. **Review**: dispatch `reviewer` with the task, scenarios and the diff scope. On `CHANGES_REQUESTED`, send must-fix items back to the implementer (one tier up after the second failed round). Max two fix rounds per tier, then stop and ask the human; there is no tier above senior.
-5. On `APPROVE`: run the relevant tests yourself once, tick the task in `tasks.md`, and make one conventional commit for the task (on `change/<name>` in `Mode: pr`, on local `main` in `Mode: local`).
+5. On `APPROVE`: run the relevant tests yourself once, tick the task in `tasks.md`, and make one conventional commit for the task (on `change/<name>`).
 
 ## 4. Finish and open the PR
 
-**Local mode:** do items 1–2, then skip the rest. Report the commit range (`git log --oneline <start-sha>..HEAD`, where `<start-sha>` is `main` at the confirm gate) with the usual summary, and ask the human to review it. Do not push, open a PR or run `pr-risk.sh`. Suggest `/opsx:archive` on `main` once the human accepts.
+**Local mode:**
+
+1. Run the full checks (lint, typecheck, tests; `npm run check` once it exists); all must pass.
+2. Dispatch `reviewer` once over the whole branch diff (`git diff main...HEAD`) for integration problems across tasks; fix via the normal loop.
+3. Report the commit list (`git log --oneline main..HEAD`) and the usual summary (tasks done/skipped/blocked, tests added, model per task, reviewer nits, spec deviations).
+4. **Human decision 1, merge:** ask with AskUserQuestion whether to merge `change/<name>` into local `main` (options: merge / not yet). Only on "merge": `git switch main && git merge --no-ff change/<name>`. Do not push; do not delete the branch unasked.
+5. **Human decision 2, archive:** after the merge, ask with AskUserQuestion whether to archive the spec (options: archive / not yet). Only on "archive": run `/opsx:archive` on `main` and commit the result as `docs(spec): archive <name>`. Never archive without that yes.
 
 **PR mode:**
 
