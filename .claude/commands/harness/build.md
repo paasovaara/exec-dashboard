@@ -5,7 +5,7 @@ argument-hint: "<change-name>"
 allowed-tools: Bash(openspec:*), Bash(scripts/harness/*:*), Bash(git:*), Bash(gh:*), Bash(npm:*), Bash(npx:*)
 ---
 
-Read the `Mode:` line in AGENTS.md. Steps marked **(pr)** apply only in `Mode: pr`; in `Mode: local` skip them and never push. In both modes work on branch `change/<name>`, never on `main`.
+Read the `Mode:` line in AGENTS.md. The "PR mode" part of step 4 applies only in `Mode: pr`; in `Mode: local` never push. In both modes work on branch `change/<name>`; touch `main` only for the human-confirmed merge and archive in step 4.
 
 You are the **orchestrator** for OpenSpec change `$ARGUMENTS`. Read `AGENTS.md` first; it defines the roles, models and rules. If no change name was given, run `openspec list --json` and ask which one.
 
