@@ -18,7 +18,7 @@ Independent after 1.1: groups 2 and 3 can run in parallel. Group 4 needs 2 and 3
 
 ## 4. End-to-end tests
 
-- [ ] 4.1 [M] Add `apps/frontend/playwright.config.ts` (Chromium, `webServer` running Vite on a fixed port in localStorage mode, trace on first retry) and `test:e2e` script; add `e2e/smoke.spec.ts` asserting the app loads and the Matrix view with its four quadrant headings is visible. Verify `npm run test:e2e` passes headless and that `--reporter=json` produces machine-readable output. Add Playwright output dirs to `.gitignore`.
+- [x] 4.1 [M] Add `apps/frontend/playwright.config.ts` (Chromium, `webServer` running Vite on a fixed port in localStorage mode, trace on first retry) and `test:e2e` script; add `e2e/smoke.spec.ts` asserting the app loads and the Matrix view with its four quadrant headings is visible. Verify `npm run test:e2e` passes headless and that `--reporter=json` produces machine-readable output. Add Playwright output dirs to `.gitignore`.
 
 ## 5. Root scripts, CI and docs
 
