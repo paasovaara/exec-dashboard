@@ -7,7 +7,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "setup-table": "tsx scripts/setup-table.ts"
+    "setup-table": "tsx scripts/setup-table.ts",
+    "dev": "npm run setup-table && tsx watch src/server.ts"
   },
   "dependencies": {
     "@exec-dashboard/shared": "*",
