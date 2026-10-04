@@ -67,7 +67,7 @@ Two chains can run in parallel because they touch disjoint files:
     - Other user's data is invisible, same entity id for two users, same change id for two users.
     - Link to a deleted initiative is kept in storage, and link to an unknown id is accepted.
   - Kept [L]: concurrency and idempotency are one protocol that can't be safely split. Depends on 1.2.
-- [ ] 3.2 [M] **HTTP routes.** Depends on 2.2 and 3.1.
+- [x] 3.2 [M] **HTTP routes.** Depends on 2.2 and 3.1.
   - Add `POST /sync/push`, `GET /sync/pull` and `GET /export` in `apps/backend/src/sync/routes.ts`, registered by `createApp`:
     - `bodyLimit` of 1 MiB.
     - Envelope and query validation.

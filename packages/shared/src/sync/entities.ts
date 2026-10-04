@@ -9,6 +9,36 @@ import {
 
 export const MAX_STRING_LENGTH = 10_000;
 export const MAX_METADATA_LENGTH = 10_000;
+/**
+ * Serialized-length check that never throws. JSON.stringify recurses and can throw RangeError on
+ * very deep values (a ~20 KB body can nest 10,000 levels), so the JSON length is computed
+ * iteratively and the walk bails out as soon as it exceeds the limit. There is deliberately no
+ * depth cap: any value within the limit nests at most ~5,000 levels.
+ */
+function metadataWithinLimits(value: unknown): boolean {
+  let size = 0;
+  const stack: unknown[] = [value];
+  while (stack.length > 0) {
+    const v = stack.pop();
+    if (Array.isArray(v)) {
+      size += 2 + Math.max(0, v.length - 1);
+      for (const child of v) stack.push(child);
+    } else if (typeof v === 'object' && v !== null) {
+      const entries = Object.entries(v);
+      size += 2 + Math.max(0, entries.length - 1);
+      for (const [k, child] of entries) {
+        size += JSON.stringify(k).length + 1;
+        stack.push(child);
+      }
+    } else if (typeof v === 'string') {
+      size += JSON.stringify(v).length;
+    } else {
+      size += String(v).length; // number, boolean, null (undefined counted conservatively)
+    }
+    if (size > MAX_METADATA_LENGTH) return false;
+  }
+  return true;
+}
 
 // Fixed messages only: never interpolate input values into validation messages.
 const Str = z.string().max(MAX_STRING_LENGTH, 'String exceeds maximum length');
@@ -17,7 +47,7 @@ const Uuid = z.string().uuid('Invalid UUID');
 const IsoDateTime = z.string().datetime({ offset: true, message: 'Invalid ISO 8601 date-time' }).max(MAX_STRING_LENGTH);
 const Metadata = z
   .record(z.unknown())
-  .refine((v) => JSON.stringify(v).length <= MAX_METADATA_LENGTH, {
+  .refine(metadataWithinLimits, {
     message: 'Metadata exceeds maximum size',
   });
 

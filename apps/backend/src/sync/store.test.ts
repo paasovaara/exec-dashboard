@@ -267,6 +267,24 @@ describe('pushChanges', () => {
     expect(exp.changes).toHaveLength(1)
   })
 
+  it('TransactionInProgressException is retried like a cancellation', async () => {
+    const u = user()
+    let thrown = false
+    const flaky = {
+      send: ((cmd: unknown) => {
+        if (cmd instanceof TransactWriteCommand && !thrown) {
+          thrown = true
+          return Promise.reject(Object.assign(new Error('in progress'), { name: 'TransactionInProgressException' }))
+        }
+        return t.doc.send(cmd as TransactWriteCommand)
+      }) as typeof t.doc.send,
+    }
+    const s = createSyncStore({ doc: flaky, tableName: t.tableName }, { sleep: () => Promise.resolve() })
+    const out = await s.pushChanges(u, [newTask()])
+    expect(thrown).toBe(true)
+    expect(out.results[0]).toMatchObject({ status: 'applied', seq: 1 })
+  })
+
   it('throws StoreBusyError carrying the results so far when the counter stays contended', async () => {
     const u = user()
     let transacts = 0

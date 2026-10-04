@@ -44,6 +44,15 @@ describe('ChangeSchema', () => {
     expect(ChangeSchema.safeParse(mk({ links: { linkedProgramIds: {} } })).success).toBe(false);
   });
 
+  it('deeply nested metadata fails validation without throwing', () => {
+    const deep = '['.repeat(20_000) + ']'.repeat(20_000);
+    const metadata = { a: JSON.parse(deep) as unknown };
+    expect(() => ChangeSchema.safeParse(mk({ fields: { metadata } }))).not.toThrow();
+    expect(ChangeSchema.safeParse(mk({ fields: { metadata } })).success).toBe(false);
+    // Maximum depth that still fits in 10,000 serialized chars is accepted.
+    const ok = { a: JSON.parse('['.repeat(4_990) + ']'.repeat(4_990)) as unknown };
+    expect(ChangeSchema.safeParse(mk({ fields: { metadata: ok } })).success).toBe(true);
+  });
   it('enforces string and metadata limits', () => {
     expect(ChangeSchema.safeParse(mk({ fields: { details: 'x'.repeat(10_000) } })).success).toBe(true);
     expect(ChangeSchema.safeParse(mk({ fields: { details: 'x'.repeat(10_001) } })).success).toBe(false);

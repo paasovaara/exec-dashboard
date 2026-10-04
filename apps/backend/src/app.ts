@@ -5,6 +5,8 @@ import { Hono, type Context } from 'hono'
 import { routePath } from 'hono/route'
 import { authMiddleware, type Authenticator } from './auth/authenticator.ts'
 import type { DbClients } from './config.ts'
+import { syncRoutes } from './sync/routes.ts'
+import { createSyncStore, type SyncStore } from './sync/store.ts'
 
 export interface AppDeps {
   db: DbClients
@@ -13,6 +15,8 @@ export interface AppDeps {
   version: string
   /** Absent means every protected route returns 401 (fail closed). */
   authenticator?: Authenticator
+  /** Defaults to a DynamoDB-backed store built from `db` and `tableName`; injectable for tests. */
+  store?: SyncStore
 }
 
 export interface AppEnv {
@@ -65,9 +69,13 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   })
 
   // Everything except /health requires sign-in; data routes are added under /sync/* and /export.
+  // Note: an unknown path under /sync/* is rejected/404ed with the matched pattern '/sync/*' as its
+  // log `route`, never the concrete path.
   const auth = authMiddleware(deps.authenticator)
   app.use('/sync/*', auth)
   app.use('/export', auth)
+
+  app.route('/', syncRoutes(deps.store ?? createSyncStore({ doc: deps.db.doc, tableName: deps.tableName }), logger))
 
   // Unauthenticated and returns no user data: only status and version, never error detail.
   app.get('/health', async (c) => {

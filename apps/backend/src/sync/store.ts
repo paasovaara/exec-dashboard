@@ -159,8 +159,17 @@ const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(r
 /** Small jittered backoff, 10–100 ms (not security-relevant randomness). */
 const jitter = () => 10 + Math.floor(Math.random() * 91)
 
+/**
+ * A cancelled transaction, or one that collided with another in-flight transaction on the same
+ * items (TransactionInProgressException). For the latter we cannot be sure nothing committed; the
+ * retry is still safe because the loop restarts at step 1: a commit that did land is found by the
+ * CID# re-read (duplicate), and the counter condition (`seq = n`) rejects any stale write.
+ */
 function isTransactionCanceled(err: unknown): err is { CancellationReasons?: Array<{ Code?: string }> } {
-  return err instanceof Error && err.name === 'TransactionCanceledException'
+  return (
+    err instanceof Error &&
+    (err.name === 'TransactionCanceledException' || err.name === 'TransactionInProgressException')
+  )
 }
 
 type ApplyOutcome =
@@ -315,7 +324,20 @@ export function createSyncStore(deps: SyncStoreDeps, options: SyncStoreOptions =
           ? (raw as { changeId: string }).changeId
           : undefined
       const idPart = submittedId === undefined ? {} : { changeId: submittedId }
-      const parsed = ChangeSchema.safeParse(raw)
+      let parsed: ReturnType<typeof ChangeSchema.safeParse>
+      try {
+        parsed = ChangeSchema.safeParse(raw)
+      } catch {
+        // Defensive: validation must never take down the batch (earlier changes are applied).
+        results.push({
+          index,
+          ...idPart,
+          status: 'rejected',
+          error: 'validation_failed',
+          issues: [{ path: '', message: 'Invalid change' }],
+        })
+        continue
+      }
       if (!parsed.success) {
         results.push({
           index,

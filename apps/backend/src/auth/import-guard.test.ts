@@ -26,6 +26,21 @@ describe('dev module import restriction (dev-auth guard)', () => {
     expect(errors).toHaveLength(1)
   })
 
+  it.each([
+    ['src/app.ts', "void import('./auth/dev.ts')\n"],
+    ['src/auth/authenticator.ts', "void import('./dev')\n"],
+  ])('rejects dynamic import from %s: %s', async (file, code) => {
+    const [result] = await eslint.lintText(code, { filePath: path.join(backendDir, file) })
+    expect(result.messages.filter((m) => m.ruleId === 'no-restricted-syntax')).toHaveLength(1)
+  })
+
+  it('allows the dynamic import from src/server.ts', async () => {
+    const [result] = await eslint.lintText("void import('./auth/dev.ts')\n", {
+      filePath: path.join(backendDir, 'src/server.ts'),
+    })
+    expect(result.messages.filter((m) => m.ruleId === 'no-restricted-syntax')).toHaveLength(0)
+  })
+
   it('allows the import from src/server.ts', async () => {
     const code = "import { devAuthenticator } from './auth/dev.ts'\nvoid devAuthenticator\n"
     expect(await restrictedImportErrors(code, 'src/server.ts')).toHaveLength(0)

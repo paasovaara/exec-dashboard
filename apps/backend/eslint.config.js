@@ -38,6 +38,15 @@ export default defineConfig([
           ],
         },
       ],
+      // Closes the dynamic-import gap: import('./auth/dev.ts') bypasses no-restricted-imports.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "ImportExpression[source.value=/(^|\\/)auth\\/dev(\\.ts|\\.js)?$|^\\.\\/dev(\\.ts|\\.js)?$/]",
+          message: 'The dev sign-in module may only be imported by src/server.ts.',
+        },
+      ],
     },
   },
   {

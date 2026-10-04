@@ -1,20 +1,19 @@
+import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { createApp } from '../app.ts'
-import { createDbClients, loadConfig } from '../config.ts'
+import { loadConfig } from '../config.ts'
 import { createLogger } from '../logger.ts'
+import { useTestTable } from '../test/table.ts'
 import { assertDevAuthAllowed, devAuthenticator } from './dev.ts'
+
+const t = useTestTable()
 
 function setup(withAuth: boolean) {
   const lines: string[] = []
   const logger = createLogger({ version: '9.9.9', sink: (l) => lines.push(l) })
-  const db = createDbClients({
-    dynamodbEndpoint: 'http://localhost:1',
-    region: 'eu-north-1',
-    credentials: { accessKeyId: 'local', secretAccessKey: 'local' },
-  })
   const app = createApp({
-    db,
-    tableName: 'unused',
+    db: t,
+    tableName: t.tableName,
     logger,
     version: '9.9.9',
     authenticator: withAuth ? devAuthenticator : undefined,
@@ -49,10 +48,32 @@ describe('auth middleware (api-auth)', () => {
 
   it('Valid dev token reaches past auth and the log line carries userId', async () => {
     const { app, lines } = setup(true)
+    const change = () => ({
+      changeId: randomUUID(),
+      deviceId: 'dev-a',
+      hlc: { wallMs: 1, counter: 0 },
+      entityType: 'task',
+      entityId: randomUUID(),
+      op: 'upsert',
+      fields: { title: 'T', urgency: true, importance: false },
+    })
+    const push = (user: string, c: ReturnType<typeof change>) =>
+      app.request('/sync/push', {
+        method: 'POST',
+        headers: { authorization: `Bearer dev:${user}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ changes: [c] }),
+      })
+    const bobs = change()
+    const alices = change()
+    // Unique ids per run: the table is per-file but ids stay explicit about whose data is whose.
+    expect((await push('bob', bobs)).status).toBe(200)
+    expect((await push('alice', alices)).status).toBe(200)
     const res = await app.request('/sync/pull', { headers: { authorization: 'Bearer dev:alice' } })
-    expect(res.status).toBe(404) // no data routes yet (task 3.2)
-    const log = JSON.parse(lines[0]) as { userId?: string }
-    expect(log.userId).toBe('alice')
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as { entities: Array<{ entityId: string }> }
+    expect(body.entities.map((e) => e.entityId)).toEqual([alices.entityId])
+    const pullLog = lines.map((l) => JSON.parse(l) as { route?: string; userId?: string }).find((l) => l.route === '/sync/pull')
+    expect(pullLog?.userId).toBe('alice')
   })
 
   it('Sensitive: no log line contains the authorization header value', async () => {
