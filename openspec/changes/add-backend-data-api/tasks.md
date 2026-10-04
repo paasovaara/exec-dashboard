@@ -8,7 +8,7 @@ Two chains can run in parallel because they touch disjoint files:
 
 ## 1. Shared sync contract and merge
 
-- [ ] 1.1 [M] **Shared sync schemas.**
+- [x] 1.1 [M] **Shared sync schemas.**
   - Add `packages/shared/src/sync/` (exported from `src/index.ts`):
     - Per-entity wire *fields* schemas derived from the existing schemas, with create-required key lists (design §1).
     - Link-op schema, `HlcSchema`, `ChangeSchema`, the push request/response schemas, `SnapshotSchema`, the pull response schema and `ExportSchema`.

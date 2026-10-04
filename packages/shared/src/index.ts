@@ -35,3 +35,46 @@ export {
 
 export { LocalStoreDumpSchema } from './schemas/dump';
 export type { LocalStoreDump } from './schemas/dump';
+
+export {
+  TaskFieldsSchema,
+  PersonFieldsSchema,
+  InitiativeFieldsSchema,
+  ProgramFieldsSchema,
+  ActivityFieldsSchema,
+  EntityTypeSchema,
+  LinkOpSchema,
+  CREATE_REQUIRED_KEYS,
+  LINK_LIST_NAMES,
+  MAX_STRING_LENGTH,
+  MAX_METADATA_LENGTH,
+  HlcSchema,
+  ChangeSchema,
+  PushRequestSchema,
+  PushResultSchema,
+  PushResponseSchema,
+  SnapshotSchema,
+  PullResponseSchema,
+  ExportSchema,
+  compareClock,
+  zodIssuesToWire,
+} from './sync';
+export type {
+  EntityType,
+  LinkOp,
+  TaskFields,
+  PersonFields,
+  InitiativeFields,
+  ProgramFields,
+  ActivityFields,
+  Hlc,
+  Change,
+  PushRequest,
+  PushResult,
+  PushResponse,
+  Snapshot,
+  PullResponse,
+  ExportData,
+  Clock,
+  WireIssue,
+} from './sync';
