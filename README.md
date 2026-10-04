@@ -13,6 +13,7 @@ A modern, mobile-responsive web application for task management using the Eisenh
 ```
 exec-dashboard/
 ├── apps/frontend/       # React app (Vite)
+├── apps/backend/        # Hono API on Node (DynamoDB Local in dev)
 ├── packages/shared/     # Shared types, Zod schemas, helpers
 ├── supabase/            # Supabase config + SQL migrations
 ├── scripts/             # Seed / migration scripts
@@ -22,7 +23,7 @@ exec-dashboard/
 ## Prerequisites
 
 - **Node.js** >= 18
-- **Docker** (for Supabase local only)
+- **Docker** — DynamoDB Local for the backend and tests (`npm test`, `npm run check`, `dev:all`), and Supabase local
 - **Supabase CLI** — `brew install supabase/tap/supabase`
 
 ## Install
@@ -149,6 +150,26 @@ The app reads **`VITE_SUPABASE_URL`**, **`VITE_SUPABASE_ANON_KEY`**, and **`VITE
    ```
 
    The seed script auto-loads **repo-root `.env.seed`** if it exists (gitignored). You can still `export` variables in the shell instead.
+
+---
+
+## Local backend (DynamoDB Local)
+
+The backend (`apps/backend`, Hono on Node) runs against DynamoDB Local in Docker. No AWS account or credentials are needed.
+
+**Prerequisites:** Docker running, and a one-time login to the Oura registry that hosts the image: `docker login docker.artifacts.oura.cloud -u main` (enter your Cloudsmith entitlement token when prompted; see the Cloudsmith onboarding page).
+
+| Command | What it does |
+|---------|--------------|
+| `npm run db:up` | Start DynamoDB Local (port 8000) and wait until it is healthy |
+| `npm run db:down` | Stop it (data is in-memory and is lost) |
+| `npm run db:reset` | `db:down` then `db:up`, giving an empty database |
+| `npm run dev:backend` | Create the table if missing and start the backend with reload on `http://localhost:8787` (check `GET /health`) |
+| `npm run dev:all` | `db:up`, then backend and frontend dev server together; Ctrl-C stops everything |
+
+`npm run dev:all` exits non-zero if the data store cannot be started or the backend is not healthy within 60 s. `npm run dev` still starts only the frontend.
+
+`npm test` and `npm run check` need DynamoDB Local running (`npm run db:up`).
 
 ---
 
