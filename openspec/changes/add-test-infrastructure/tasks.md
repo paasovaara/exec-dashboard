@@ -4,8 +4,8 @@ Independent after 1.1: groups 2 and 3 can run in parallel. Group 4 needs 2 and 3
 
 ## 1. Dependencies
 
-- [ ] 1.1 [S] Confirm how npm installs are routed through Cloudsmith for this repo (check for `.npmrc`, org docs); if not configured, stop and report. Verify with `npm config get registry` output in the report.
-- [ ] 1.2 [S] Install `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, `@playwright/test` as exact-pinned devDependencies in the right workspaces; run `npm audit` and report Moderate+ findings. Verify `npm ls` resolves them and `package-lock.json` is updated.
+- [x] 1.1 [S] Confirm how npm installs are routed through Cloudsmith for this repo (check for `.npmrc`, org docs); if not configured, stop and report. Verify with `npm config get registry` output in the report.
+- [x] 1.2 [S] Install `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, `@playwright/test` as exact-pinned devDependencies in the right workspaces; run `npm audit` and report Moderate+ findings. Verify `npm ls` resolves them and `package-lock.json` is updated.
 
 ## 2. Unit tests: shared
 
