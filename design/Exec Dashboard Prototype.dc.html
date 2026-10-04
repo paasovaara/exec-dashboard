@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#0e1116"/><rect x="34" y="34" width="14" height="14" fill="#ff6b5e"/><rect x="52" y="34" width="14" height="14" fill="#4ade80"/><rect x="34" y="52" width="14" height="14" fill="#8a93a1"/><rect x="52" y="52" width="14" height="14" fill="#c6f24e"/></svg></template>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><style>html,body{margin:0;height:100%;background:#0e1116}*{box-sizing:border-box}input,textarea,select,button{font-family:inherit}a{color:#9db4ff}a:hover{color:#c6f24e}::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#2a313c;border-radius:4px}input[type=date]{color-scheme:dark}select{color-scheme:dark}</style></helmet>
+<div style="height:100vh;display:flex;flex-direction:column;background:#0e1116;color:#e8eaee;font-family:'DM Sans',sans-serif;overflow:hidden">
+
+<div style="flex:none;min-height:60px;background:#12161c;border-bottom:1px solid #232933;display:flex;align-items:center;padding:0 {{ pad }}px;gap:20px">
+<div style="display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px"><div style="width:18px;height:18px;border-radius:5px;background:#c6f24e"></div>Exec</div>
+<sc-if value="{{ desktop }}" hint-placeholder-val="{{ true }}"><div style="display:flex;gap:2px;background:#0e1116;border:1px solid #232933;border-radius:10px;padding:3px;font-size:13.5px">
+<sc-for list="{{ tabs }}" as="t"><button data-v="{{ t.v }}" onClick="{{ go }}" style="cursor:pointer;border:0;padding:6px 14px;border-radius:7px;background:{{ t.bg }};color:{{ t.tx }};font-weight:{{ t.fw }};font-size:13.5px">{{ t.l }}</button></sc-for></div></sc-if>
+<div style="margin-left:auto;display:flex;align-items:center;gap:14px">
+<button onClick="{{ toggleOnline }}" title="Click to simulate going offline / back online" style="cursor:pointer;display:flex;align-items:center;gap:7px;font:400 11.5px 'JetBrains Mono',monospace;color:{{ sync.tx }};background:{{ sync.bg }};border:1px solid {{ sync.bd }};border-radius:99px;padding:6px 11px"><span style="width:7px;height:7px;border-radius:50%;background:{{ sync.tx }}"></span>{{ sync.label }}</button>
+<sc-if value="{{ desktop }}" hint-placeholder-val="{{ true }}"><span style="width:30px;height:30px;border-radius:50%;background:#222a35;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center">AK</span></sc-if></div></div>
+
+<sc-if value="{{ offlineBanner }}" hint-placeholder-val="{{ false }}"><div style="flex:none;background:#2a2210;border-bottom:1px solid #5a4719;color:#ffb938;font-size:13px;padding:8px {{ pad }}px">You're offline. Keep working: changes are stored on this device and sync when you reconnect.</div></sc-if>
+
+<div style="flex:1;overflow-y:auto;min-height:0;padding:20px {{ pad }}px 28px">
+
+<sc-if value="{{ isMatrix }}" hint-placeholder-val="{{ true }}"><div style="max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><h1 style="margin:0;font-size:22px;font-weight:700">Matrix</h1><span style="font:400 12px 'JetBrains Mono',monospace;color:#8a93a1">{{ matrixSummary }}</span></div>
+<sc-if value="{{ desktop }}" hint-placeholder-val="{{ true }}"><div style="background:#161a21;border:1px solid #2a313c;border-radius:12px;padding:8px 10px;display:flex;align-items:center;gap:12px">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px;width:40px;height:40px;flex:none"><sc-for list="{{ qaOpts }}" as="o"><button title="{{ o.sub }}" data-f="quad" data-v="{{ o.v }}" onClick="{{ qaPick }}" style="cursor:pointer;border-radius:4px;border:2px solid {{ o.ring }};background:{{ o.tx }};opacity:{{ o.op }};padding:0"></button></sc-for></div>
+<input placeholder="Add task… press Enter" value="{{ qa.title }}" onInput="{{ qaInput }}" onKeyDown="{{ qaKey }}" style="flex:1;background:transparent;border:0;outline:0;color:#e8eaee;font-size:15px;height:40px"><span style="font:400 11.5px 'JetBrains Mono',monospace;color:#8a93a1">{{ qaLabel }}</span>
+<button onClick="{{ qaAdd }}" style="cursor:pointer;border:0;background:#c6f24e;color:#0e1116;border-radius:8px;padding:10px 18px;font-size:14px;font-weight:700">Add</button>
+<button onClick="{{ openNewTask }}" style="cursor:pointer;border:1px solid #2a313c;background:transparent;color:#c4cad4;border-radius:8px;padding:10px 14px;font-size:14px">More…</button></div></sc-if>
+<div style="display:flex;gap:20px;align-items:flex-start">
+<div style="flex:1;min-width:0">
+<sc-if value="{{ desktop }}" hint-placeholder-val="{{ true }}"><div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:8px;font:500 10.5px 'JetBrains Mono',monospace;letter-spacing:.12em;color:#6b7482"><span>URGENT →</span><span>NOT URGENT</span></div></sc-if>
+<div style="display:grid;grid-template-columns:{{ gridCols }};gap:14px">
+<sc-for list="{{ quads }}" as="q" hint-placeholder-count="4">
+<div style="background:{{ q.bg }};border:1px solid {{ q.bd }};box-shadow:{{ q.sh }};border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:{{ q.minH }}px">
+<div style="display:flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:2px;background:{{ q.tx }}"></span><span style="font-size:15px;font-weight:700;color:{{ q.tx }}">{{ q.sub }}</span><span style="font-size:11.5px;color:#6b7482">{{ q.title }}</span><span style="margin-left:auto;font:500 11px 'JetBrains Mono',monospace;color:#6b7482">{{ q.count }}</span></div>
+<sc-if value="{{ q.empty }}" hint-placeholder-val="{{ false }}"><div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:13px;color:#4c5461;min-height:60px">No tasks</div></sc-if>
+<sc-for list="{{ q.tasks }}" as="t">
+<button data-id="{{ t.id }}" onClick="{{ editTask }}" style="cursor:pointer;text-align:left;width:100%;background:#0e1116;border:1px solid #232933;border-radius:9px;padding:0 12px;min-height:46px;display:flex;align-items:center;gap:8px;font-size:14px;color:#e8eaee" style-hover="border-color:#3a4350">
+<span style="flex:1">{{ t.title }}</span>
+<sc-if value="{{ t.hasLinks }}" hint-placeholder-val="{{ false }}"><span title="Linked to critical objectives" style="font:400 11px 'JetBrains Mono',monospace;color:#9db4ff">⛓ {{ t.links }}</span></sc-if>
+<sc-if value="{{ t.flag }}" hint-placeholder-val="{{ false }}"><span style="width:7px;height:7px;border-radius:50%;background:#ff6b5e;box-shadow:0 0 0 3px rgba(255,107,94,.25)"></span></sc-if>
+<span style="font:500 11px 'JetBrains Mono',monospace;color:{{ t.dueColor }}">{{ t.due }}</span></button>
+</sc-for></div>
+</sc-for></div></div>
+<sc-if value="{{ showDue }}" hint-placeholder-val="{{ false }}"><div style="width:250px;flex:none;background:#12161c;border:1px solid #232933;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px"><div style="font:500 10.5px 'JetBrains Mono',monospace;letter-spacing:.12em;color:#ff8a7e">DUE TODAY / OVERDUE</div>
+<sc-for list="{{ dueList }}" as="d"><button data-id="{{ d.id }}" onClick="{{ editTask }}" style="cursor:pointer;text-align:left;border:0;color:#e8eaee;background:#1a1f27;border-radius:8px;padding:10px 12px"><div style="font-size:13.5px;font-weight:500">{{ d.title }}</div><div style="font:400 11px 'JetBrains Mono',monospace;color:#ff8a7e;margin-top:3px">{{ d.due }} · {{ d.q }}</div></button></sc-for></div></sc-if>
+</div></div></sc-if>
+
+<sc-if value="{{ isObjectives }}" hint-placeholder-val="{{ false }}"><div style="max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1 style="margin:0;font-size:22px;font-weight:700">Critical Objectives</h1><span style="font:400 12px 'JetBrains Mono',monospace;color:#8a93a1">{{ objSummary }}</span>
+<div style="margin-left:auto;display:flex;gap:8px;font-size:13px"><button data-t="person" onClick="{{ openNew }}" style="cursor:pointer;border:1px solid #2a313c;background:transparent;color:#aab2bf;border-radius:8px;padding:10px 14px;min-height:44px">+ Person</button><button data-t="initiative" onClick="{{ openNew }}" style="cursor:pointer;border:1px solid #2a313c;background:transparent;color:#aab2bf;border-radius:8px;padding:10px 14px;min-height:44px">+ Initiative</button><button data-t="program" onClick="{{ openNew }}" style="cursor:pointer;border:0;background:#c6f24e;color:#0e1116;border-radius:8px;padding:10px 14px;font-weight:700;min-height:44px">+ Program</button></div></div>
+<sc-if value="{{ hasPeople }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px"><span style="font:500 10px 'JetBrains Mono',monospace;letter-spacing:.1em;color:#6b7482;margin-right:4px">PEOPLE</span>
+<sc-for list="{{ people }}" as="p"><button data-id="{{ p.id }}" onClick="{{ editPerson }}" style="cursor:pointer;display:flex;align-items:center;gap:6px;background:#161a21;border:1px solid #232933;border-radius:99px;padding:4px 10px 4px 4px;color:#c4cad4;font-size:12.5px"><span style="width:20px;height:20px;border-radius:50%;background:#222a35;font-size:9px;font-weight:600;display:flex;align-items:center;justify-content:center;color:#e8eaee">{{ p.ini }}</span>{{ p.name }}</button></sc-for></div></sc-if>
+<sc-if value="{{ noPrograms }}" hint-placeholder-val="{{ false }}"><div style="border:2px dashed #2a313c;border-radius:14px;padding:48px 20px;text-align:center;color:#8a93a1;font-size:14px">No programs yet. <button data-t="program" onClick="{{ openNew }}" style="cursor:pointer;border:0;background:transparent;color:#c6f24e;font-size:14px;text-decoration:underline">Add your first program</button></div></sc-if>
+<sc-for list="{{ programs }}" as="p" hint-placeholder-count="3">
+<div style="background:#12161c;border:1px solid #232933;border-radius:14px;overflow:hidden">
+<button data-id="{{ p.id }}" onClick="{{ editProgram }}" disabled="{{ p.unreal }}" style="cursor:pointer;width:100%;text-align:left;border:0;color:#e8eaee;display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;padding:14px 18px;background:{{ p.bg }};min-height:52px"><span style="width:10px;height:10px;border-radius:50%;background:{{ p.tx }}"></span><span style="font-size:16px;font-weight:700">{{ p.title }}</span>
+<sc-if value="{{ p.real }}" hint-placeholder-val="{{ true }}"><span style="font:500 11px 'JetBrains Mono',monospace;color:{{ p.tx }};border:1px solid {{ p.tx }};border-radius:5px;padding:2px 7px">{{ p.ragLabel }}</span><span style="font:500 11px 'JetBrains Mono',monospace;color:#aab2bf">{{ p.pri }}</span><span style="font:400 11px 'JetBrains Mono',monospace;color:#8a93a1">{{ p.dateLabel }}</span></sc-if>
+<span style="margin-left:auto;display:flex;gap:4px"><sc-for list="{{ p.tasks }}" as="k"><span title="{{ k.name }}" style="width:11px;height:11px;border-radius:3px;background:{{ k.c }}"></span></sc-for></span></button>
+<sc-if value="{{ p.noInits }}" hint-placeholder-val="{{ false }}"><div style="padding:14px 18px;font-size:13px;color:#6b7482;font-style:italic;border-top:1px solid #232933">No linked initiatives</div></sc-if>
+<sc-for list="{{ p.inits }}" as="i"><button data-id="{{ i.id }}" onClick="{{ editInit }}" style="cursor:pointer;width:100%;text-align:left;border:0;border-top:1px solid #1c222b;background:transparent;color:#e8eaee;display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:8px 18px;min-height:48px" style-hover="background:#161a21">
+<span style="width:8px;height:8px;border-radius:50%;background:{{ i.tx }};flex:none"></span><span style="font-size:14px;font-weight:500;flex:1;min-width:140px;display:flex;align-items:center;gap:8px">{{ i.title }}<sc-if value="{{ i.attn }}" hint-placeholder-val="{{ false }}"><span style="font:500 10px 'JetBrains Mono',monospace;color:#0e1116;background:#ffb938;border-radius:4px;padding:2px 6px">ATTN</span></sc-if></span>
+<span style="font:500 11px 'JetBrains Mono',monospace;color:{{ i.tx }};width:46px">{{ i.ragLabel }}</span><span style="font:500 12px 'JetBrains Mono',monospace;width:26px">{{ i.pri }}</span>
+<span style="display:flex;align-items:center;gap:7px;color:#c4cad4;font-size:13px;min-width:130px"><sc-if value="{{ i.hasDri }}" hint-placeholder-val="{{ false }}"><span style="width:20px;height:20px;border-radius:50%;background:#222a35;font-size:9px;font-weight:600;display:flex;align-items:center;justify-content:center">{{ i.ini }}</span>{{ i.dri }}</sc-if></span>
+<span style="font:400 11.5px 'JetBrains Mono',monospace;color:#8a93a1;width:74px">{{ i.dateLabel }}</span>
+<span style="display:flex;gap:4px;min-width:30px"><sc-for list="{{ i.tasks }}" as="k"><span title="{{ k.name }}" style="width:10px;height:10px;border-radius:3px;background:{{ k.c }}"></span></sc-for></span></button></sc-for>
+</div></sc-for>
+<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#8a93a1;align-items:center">Linked task markers (hover for names):<span><span style="color:#ff6b5e">■</span> Do First</span><span><span style="color:#4ade80">■</span> Schedule</span><span><span style="color:#8a93a1">■</span> Delegate</span></div>
+</div></sc-if>
+
+<sc-if value="{{ isActivity }}" hint-placeholder-val="{{ false }}"><div style="max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:16px">
+<h1 style="margin:0;font-size:22px;font-weight:700">Activity</h1>
+<div style="display:grid;grid-template-columns:{{ kpiCols }};gap:12px"><sc-for list="{{ kpis }}" as="k"><div style="background:#12161c;border:1px solid #232933;border-radius:12px;padding:14px"><div style="font:400 10.5px 'JetBrains Mono',monospace;color:#6b7482;letter-spacing:.06em">{{ k.l }}</div><div style="font-size:26px;font-weight:700;margin-top:4px">{{ k.v }}</div><div style="font-size:11.5px;color:#8a93a1">{{ k.d }}</div></div></sc-for></div>
+<div style="display:grid;grid-template-columns:{{ chartCols }};gap:12px">
+<div style="background:#12161c;border:1px solid #232933;border-radius:12px;padding:16px"><div style="font-size:13px;font-weight:600;margin-bottom:12px">Added vs. done per week <span style="font:400 10.5px 'JetBrains Mono',monospace;color:#6b7482;margin-left:6px">grey added · lime done</span></div><div style="display:flex;align-items:flex-end;gap:8px;height:130px"><sc-for list="{{ weeks }}" as="w"><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><div style="display:flex;align-items:flex-end;gap:3px;height:112px"><div title="{{ w.at }}" style="width:10px;height:{{ w.ah }}px;background:#3a4350;border-radius:2px"></div><div title="{{ w.dt }}" style="width:10px;height:{{ w.dh }}px;background:#c6f24e;border-radius:2px"></div></div><span style="font:400 9.5px 'JetBrains Mono',monospace;color:#6b7482">{{ w.l }}</span></div></sc-for></div></div>
+<div style="background:#12161c;border:1px solid #232933;border-radius:12px;padding:16px"><div style="font-size:13px;font-weight:600;margin-bottom:12px">Quadrant mix of added tasks</div><div style="display:flex;flex-direction:column;gap:10px"><sc-for list="{{ mix }}" as="m"><div><div style="display:flex;font-size:12px;margin-bottom:3px;color:#c4cad4"><span>{{ m.l }}</span><span style="margin-left:auto;font-family:'JetBrains Mono',monospace">{{ m.v }}%</span></div><div style="height:8px;background:#1c222b;border-radius:4px"><div style="height:8px;width:{{ m.v }}%;background:{{ m.c }};border-radius:4px"></div></div></div></sc-for></div></div></div>
+<div style="background:#12161c;border:1px solid #232933;border-radius:12px;overflow:hidden">
+<div style="display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid #232933;font-size:12.5px;flex-wrap:wrap">
+<sc-for list="{{ filters }}" as="f"><button data-v="{{ f.v }}" onClick="{{ setFilter }}" style="cursor:pointer;background:{{ f.bg }};color:{{ f.tx }};border:1px solid {{ f.bd }};padding:6px 12px;border-radius:7px;font-weight:{{ f.fw }};font-size:12.5px">{{ f.l }}</button></sc-for>
+<button onClick="{{ toggleSort }}" style="cursor:pointer;margin-left:auto;border:1px solid #2a313c;background:transparent;color:#aab2bf;border-radius:7px;padding:6px 12px;font:400 11.5px 'JetBrains Mono',monospace">{{ sortLabel }}</button></div>
+<sc-if value="{{ noEvents }}" hint-placeholder-val="{{ false }}"><div style="padding:32px;text-align:center;color:#6b7482;font-style:italic;font-size:14px">No activity yet.</div></sc-if>
+<sc-for list="{{ events }}" as="e"><div style="display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-bottom:1px solid #1c222b"><span style="width:6px;height:6px;border-radius:50%;background:{{ e.dot }};margin-top:8px;flex:none"></span><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:500">{{ e.title }}</div><sc-if value="{{ e.note }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:#8a93a1;margin-top:2px">{{ e.note }}</div></sc-if></div><span style="font:500 10.5px 'JetBrains Mono',monospace;color:{{ e.dot }};letter-spacing:.06em">{{ e.typeUp }}</span><span style="font:400 11px 'JetBrains Mono',monospace;color:#6b7482;min-width:76px;text-align:right">{{ e.time }}</span></div></sc-for></div>
+</div></sc-if>
+</div>
+
+<sc-if value="{{ showFab }}" hint-placeholder-val="{{ false }}"><button onClick="{{ openNewTask }}" aria-label="New task" style="cursor:pointer;position:fixed;right:18px;bottom:96px;width:56px;height:56px;border-radius:50%;border:0;background:#c6f24e;color:#0e1116;font-size:30px;box-shadow:0 8px 24px rgba(0,0,0,.5)">+</button></sc-if>
+
+<sc-if value="{{ mobile }}" hint-placeholder-val="{{ false }}"><div style="flex:none;height:72px;border-top:1px solid #232933;background:#12161c;display:grid;grid-template-columns:1fr 1fr 1fr;padding-top:6px">
+<sc-for list="{{ tabs }}" as="t"><button data-v="{{ t.v }}" onClick="{{ go }}" style="cursor:pointer;border:0;background:transparent;color:{{ t.mtx }};font-size:12px;font-weight:{{ t.fw }};min-height:44px"><div style="width:28px;height:4px;border-radius:2px;background:{{ t.mtx }};margin:0 auto 8px"></div>{{ t.l }}</button></sc-for></div></sc-if>
+
+<sc-if value="{{ modalOpen }}" hint-placeholder-val="{{ false }}"><div onClick="{{ closeModal }}" style="position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:{{ ovAlign }};justify-content:center;z-index:50">
+<div onClick="{{ stop }}" style="background:#161a21;border:1px solid #2a313c;border-radius:{{ mRadius }};width:{{ mW }};max-width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 30px 80px rgba(0,0,0,.6);display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;padding:16px 22px;border-bottom:1px solid #232933;position:sticky;top:0;background:#161a21;z-index:1"><span style="font-size:17px;font-weight:700">{{ modalTitle }}</span><button onClick="{{ closeModal }}" style="cursor:pointer;margin-left:auto;border:0;background:transparent;color:#8a93a1;font-size:22px;min-width:44px;min-height:44px">×</button></div>
+<div style="padding:20px 22px;display:flex;flex-direction:column;gap:16px">
+
+<sc-if value="{{ isPerson }}" hint-placeholder-val="{{ false }}"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<label><div style="font:500 10px 'JetBrains Mono',monospace;letter-spacing:.1em;color:#6b7482;margin-bottom:6px">FIRST NAME *</div><input data-f="first" value="{{ form.first }}" onInput="{{ setField }}" style="width:100%;background:#0e1116;border:1px solid #2a313c;border-radius:8px;padding:11px 12px;font-size:15px;color:#e8eaee;outline:0"></label>
+<label><div style="font:500 10px 'JetBrains Mono',monospace;letter-spacing:.1em;color:#6b7482;margin-bottom:6px">LAST NAME *</div><input data-f="last" value="{{ form.last }}" onInput="{{ setField }}" style="width:100%;background:#0e1116;border:1px solid #2a313c;border-radius:8px;padding:11px 12px;font-size:15px;color:#e8eaee;outline:0"></label></div>
+<label><div style="font:500 10px 'JetBrains Mono',monospace;letter-spacing:.1em;color:#6b7482;margin-bottom:6px">JOB TITLE</div><input data-f="job" value="{{ form.job }}" onInput="{{ setField }}" style="width:100%;background:#0e1116;border:1px solid #2a313c;border-radius:8px;padding:11px 12px;font-size:15px;color:#e8eaee;outline:0"></label>
+<label><div style="font:500 10px 'JetBrains Mono',monospace;letter-spacing:.1em;color:#6b7482;margin-bottom:6px">AVATAR LINK</div><input data-f="avatar" value="{{ form.avatar }}" onInput="{{ setField }}" placeholder="https://…" style="width:100%;background:#0e1116;border:1px solid #2a313c;border-radius:8px;padding:11px 12px;font-size:15px;color:#e8eaee;outline:0"></label></sc-if>
+
+<sc-if value="{{ isNotPerson }}" hint-placeholder-val="{{ true }}"><label><div style="font:500 10px 'JetBrains Mono',monospace;letter-spacing:.1em;color:#6b7482;margin-bottom:6px">TITLE *</div><input data-f="title" value="{{ form.title }}" onInput="{{ setField }}" style="width:100%;background:#0e1116;border:1px solid #2a313c;border-radius:8px;padding:11px 12px;font-size:15px;color:#e8eaee;outline:0"></label></sc-if>
+
+<sc-if value="{{ isTask }}" hint-placeholder-val="{{ false }}">
+<div><div style="font:500 10px 'JetBrains Mono',monospace;letter-spacing:.1em;color:#6b7482;margin-bottom:7px">QUADRANT *</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><sc-for list="{{ quadOpts }}" as="o"><button data-f="quad" data-v="{{ o.v }}" onClick="{{ pick }}" style="cursor:pointer;text-align:left;min-height:52px;padding:8px 12px;border-radius:10px;border:1px solid {{ o.bd }};background:{{ o.bg }};color:{{ o.tx }}"><div style="font-size:14px;font-weight:700">{{ o.sub }}</div><div style="font-size:10.5px;opacity:.8">{{ o.desc }}</div></button></sc-for></div></div>
+<label><div style="font:500 10px 'JetBrains Mono',monospace;letter-spacing:.1em;color:#6b7482;margin-bottom:6px">DETAILS</div><textarea data-f="details" onInput="{{ setField }}" rows="3" style="width:100%;background:#0e1116;border:1px solid #2a313c;border-radius:8px;padding:11px 12px;font-size:14px;color:#e8eaee;outline:0;resize:vertical">{{ form.details }}</textarea></label>
+<label><div style="font:500 10px 'JetBrains Mono',monospace;letter-spacing:.1em;color:#6b7482;margin-bottom:6px">DUE DATE</div><input type="date" data-f="due" value="{{ form.due }}" onInput="{{ setField }}" style="background:#0e1116;border:1px solid #2a313c;border-radius:8px;padding:10px 12px;font-size:14px;color:#e8eaee;outline:0;min-height:44px"></label>
+<div><div style="font:500 10px 'JetBrains Mono',monospace;letter-spacing:.1em;color:#6b7482;margin-bottom:7px">LINKED CRITICAL OBJECTIVES</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ linkOpts }}" as="o"><button data-id="{{ o.id }}" onClick="{{ toggleLink }}" style="cursor:pointer;min-height:36px;padding:0 12px;border-radius:99px;font-size:12.5px;border:1px solid {{ o.bd }};background:{{ o.bg }};color:{{ o.tx }}">{{ o.label }}</button></sc-for></div></div></sc-if>
+
+<sc-if value="{{ isObjForm }}" hint-placeholder-val="{{ false }}">
+<div><div style="font:500 10px 'JetBrains Mono',monospace;letter-spacing:.1em;color:#6b7482;margin-bottom:7px">STATUS</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"><sc-for list="{{ ragOpts }}" as="o"><button data-f="rag" data-v="{{ o.v }}" onClick="{{ pick }}" style="cursor:pointer;min-height:44px;border-radius:8px;font:500 12px 'JetBrains Mono',monospace;border:1px solid {{ o.bd }};background:{{ o.bg }};color:{{ o.tx }}">{{ o.l }}</button></sc-for></div></div>
+<div><div style="font:500 10px 'JetBrains Mono',monospace;letter-spacing:.1em;color:#6b7482;margin-bottom:7px">PRIORITY</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"><sc-for list="{{ priOpts }}" as="o"><button data-f="pri" data-v="{{ o.v }}" onClick="{{ pick }}" style="cursor:pointer;min-height:44px;border-radius:8px;font:500 12px 'JetBrains Mono',monospace;border:1px solid {{ o.bd }};background:{{ o.bg }};color:{{ o.tx }}">{{ o.l }}</button></sc-for></div></div>
+<label><div style="font:500 10px 'JetBrains Mono',monospace;letter-spacing:.1em;color:#6b7482;margin-bottom:6px">TARGET DATE</div><input type="date" data-f="date" value="{{ form.date }}" onInput="{{ setField }}" style="background:#0e1116;border:1px solid #2a313c;border-radius:8px;padding:10px 12px;font-size:14px;color:#e8eaee;outline:0;min-height:44px"></label>
+<sc-if value="{{ isInit }}" hint-placeholder-val="{{ false }}"><div><div style="font:500 10px 'JetBrains Mono',monospace;letter-spacing:.1em;color:#6b7482;margin-bottom:6px">DRI</div><select data-f="dri" value="{{ form.dri }}" onChange="{{ setField }}" style="width:100%;background:#0e1116;border:1px solid #2a313c;border-radius:8px;padding:11px 12px;font-size:14px;color:#e8eaee;min-height:44px"><option value="">No DRI</option><sc-for list="{{ people }}" as="p"><option value="{{ p.id }}">{{ p.name }}</option></sc-for></select><button data-t="person" onClick="{{ openNewFromForm }}" style="cursor:pointer;border:0;background:transparent;color:#9db4ff;font-size:12.5px;padding:8px 0">+ New person</button></div>
+<button onClick="{{ toggleAttn }}" style="cursor:pointer;display:flex;align-items:center;gap:10px;border:0;background:transparent;color:#e8eaee;font-size:14px;min-height:44px;padding:0"><span style="width:38px;height:22px;border-radius:99px;background:{{ attnBg }};position:relative;flex:none"><span style="position:absolute;top:3px;left:{{ attnLeft }}px;width:16px;height:16px;border-radius:50%;background:#0e1116"></span></span>Needs attention</button></sc-if>
+<div><div style="font:500 10px 'JetBrains Mono',monospace;letter-spacing:.1em;color:#6b7482;margin-bottom:7px">{{ linksLabel }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ linkOpts }}" as="o"><button data-id="{{ o.id }}" onClick="{{ toggleLink }}" style="cursor:pointer;min-height:36px;padding:0 12px;border-radius:99px;font-size:12.5px;border:1px solid {{ o.bd }};background:{{ o.bg }};color:{{ o.tx }}">{{ o.label }}</button></sc-for></div></div></sc-if>
+
+<sc-if value="{{ formError }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#ff8a7e">{{ formError }}</div></sc-if>
+</div>
+<div style="display:flex;align-items:center;gap:10px;padding:14px 22px;border-top:1px solid #232933;position:sticky;bottom:0;background:#161a21;flex-wrap:wrap">
+<sc-if value="{{ canDelete }}" hint-placeholder-val="{{ false }}"><button onClick="{{ askDelete }}" style="cursor:pointer;border:0;background:transparent;color:#ff8a7e;font-size:14px;min-height:44px;padding:0 6px">Delete</button></sc-if>
+<sc-if value="{{ canDone }}" hint-placeholder-val="{{ false }}"><button onClick="{{ markDone }}" style="cursor:pointer;margin-left:auto;border:1px solid #2a313c;background:transparent;color:#c4cad4;border-radius:8px;padding:0 16px;font-size:14px;min-height:44px">Mark done</button></sc-if>
+<button onClick="{{ save }}" style="cursor:pointer;margin-left:{{ saveML }};border:0;background:#c6f24e;color:#0e1116;border-radius:8px;padding:0 22px;font-size:14px;font-weight:700;min-height:44px">{{ saveLabel }}</button></div>
+</div></div></sc-if>
+
+<sc-if value="{{ confirmOpen }}" hint-placeholder-val="{{ false }}"><div onClick="{{ closeConfirm }}" style="position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px">
+<div onClick="{{ stop }}" style="background:#161a21;border:1px solid #7a2a22;border-radius:14px;width:380px;max-width:100%;padding:24px;display:flex;flex-direction:column;gap:12px;box-shadow:0 30px 80px rgba(0,0,0,.6)"><div style="font-size:17px;font-weight:700">{{ confirmTitle }}</div><div style="font-size:14px;line-height:1.5;color:#aab2bf">{{ confirmText }}</div><div style="display:flex;gap:10px;justify-content:flex-end;margin-top:6px"><button onClick="{{ closeConfirm }}" style="cursor:pointer;border:1px solid #2a313c;background:transparent;color:#e8eaee;border-radius:8px;padding:0 16px;font-size:14px;min-height:44px">Cancel</button><button onClick="{{ doDelete }}" style="cursor:pointer;border:0;background:#ff6b5e;color:#1a0806;border-radius:8px;padding:0 18px;font-size:14px;font-weight:700;min-height:44px">Delete</button></div></div></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = this.load();
+  }
+  uid() { return Math.random().toString(36).slice(2, 9); }
+  day(off) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + off); return d.toISOString().slice(0, 10); }
+  seed() {
+    const now = Date.now(), D = 864e5;
+    const people = [['pe1', 'Maya', 'Chen', 'VP Engineering'], ['pe2', 'Jonas', 'Weber', 'Director, Security'], ['pe3', 'Priya', 'Nair', 'Head of Platform'], ['pe4', 'Luca', 'Rossi', 'GM EMEA'], ['pe5', 'Tom', 'Becker', 'Legal Counsel'], ['pe6', 'Sara', 'Ahlberg', 'Localization Lead']].map((a) => ({ id: a[0], first: a[1], last: a[2], job: a[3], avatar: '' }));
+    const programs = [{ id: 'p1', title: 'Platform Re-architecture', rag: 'red', pri: 'P0', date: '2026-12-15' }, { id: 'p2', title: 'EMEA Expansion', rag: 'amber', pri: 'P1', date: '2027-03-31' }, { id: 'p3', title: 'Customer Retention', rag: 'green', pri: 'P1', date: '2026-11-30' }];
+    const I = (id, title, rag, pri, date, dri, attn, progs) => ({ id, title, rag, pri, date, dri, attn, programIds: progs });
+    const initiatives = [I('i1', 'Data migration to AWS', 'red', 'P0', '2026-11-30', 'pe1', true, ['p1']), I('i2', 'Auth & passkey rollout', 'amber', 'P1', '2027-01-20', 'pe2', false, ['p1']), I('i3', 'Legacy API sunset', 'green', 'P2', '2027-03-15', 'pe3', false, ['p1']), I('i4', 'Compliance review', 'red', 'P0', '2026-11-15', 'pe5', true, ['p2']), I('i5', 'Partner onboarding', 'amber', 'P1', '2027-01-31', 'pe4', false, ['p2']), I('i6', 'Localization', 'green', 'P1', '2027-02-28', 'pe6', false, ['p2']), I('i7', 'Churn early-warning', 'green', 'P1', '2026-10-31', 'pe3', false, ['p3']), I('i8', 'Success playbook v2', 'green', 'P2', '2026-11-20', 'pe1', false, ['p3'])];
+    const T = (title, quad, off, links, details) => ({ id: this.uid(), title, quad, details: details || '', due: off === null ? '' : this.day(off), links, status: 'active' });
+    const tasks = [T('Approve Q4 headcount plan', 'q1', 0, ['p2', 'i5'], 'Final numbers from Finance due before the board pre-read.'), T('Decide on data migration vendor', 'q1', -2, ['i1']), T('Prep board update: EMEA risks', 'q1', 2, ['p2', 'i4']), T('Draft 2027 strategy narrative', 'q2', 17, ['p1']), T('Skip-levels with platform leads', 'q2', 25, []), T('Review succession plan', 'q2', 31, []), T('Reply to legal on partner MSA', 'q3', 3, ['i5']), T('Approve travel expenses', 'q3', 4, [])];
+    const titles = ['Send offsite agenda', 'Sign off pricing proposal', 'Book venue for Q3 review', 'Review hiring scorecard', 'Update OKR doc', 'Prep investor call', 'Approve vendor contract', 'Write team note'];
+    const quads = ['q1', 'q2', 'q2', 'q3', 'q1', 'q2', 'q4', 'q1'];
+    const A = [6, 5, 7, 6, 8, 7, 6, 4], Dn = [9, 5, 8, 6, 7, 4, 5, 3];
+    const activity = [];
+    for (let w = 0; w < 8; w++) {
+      for (let k = 0; k < A[w]; k++) activity.push({ id: this.uid(), type: 'added', title: titles[(w + k) % 8], ts: now - w * 7 * D - (k * 5 + 3) * 36e5, quad: quads[(w + k) % 8], note: k % 2 ? 'Linked to programs' : '' });
+      for (let k = 0; k < Dn[w]; k++) activity.push({ id: this.uid(), type: 'done', title: titles[(w * 2 + k) % 8], ts: now - w * 7 * D - (k * 4 + 5) * 36e5, quad: '', note: '' });
+      if (w % 3 === 1) activity.push({ id: this.uid(), type: 'deleted', title: titles[w % 8], ts: now - w * 7 * D - 9 * 36e5, quad: '', note: '' });
+    }
+    activity.push({ id: this.uid(), type: 'rag', title: 'Compliance review', ts: now - 2 * D, quad: '', note: 'Amber → Red' });
+    return { tasks, people, programs, initiatives, activity };
+  }
+  load() {
+    let data = null;
+    try { data = JSON.parse(localStorage.getItem('exec-proto-v1') || 'null'); } catch (e) { console.error('load failed', e); }
+    if (!data) data = this.seed();
+    return { ...data, view: 'matrix', modal: null, form: {}, formError: '', confirm: null, qa: { title: '', quad: 'q1' }, filter: 'all', newest: true, online: true, syncing: false, pending: 0, w: window.innerWidth };
+  }
+  persist() {
+    const { tasks, people, programs, initiatives, activity } = this.state;
+    try { localStorage.setItem('exec-proto-v1', JSON.stringify({ tasks, people, programs, initiatives, activity })); } catch (e) { console.error('persist failed', e); }
+  }
+  commit(patch) {
+    this.setState((s) => ({ ...patch, pending: s.online ? s.pending : s.pending + 1 }), () => this.persist());
+  }
+  componentDidMount() {
+    this.onResize = () => this.setState({ w: window.innerWidth });
+    this.onKey = (e) => { if (e.key === 'Escape') { if (this.state.confirm) this.setState({ confirm: null }); else if (this.state.modal) this.closeModal(); } };
+    window.addEventListener('resize', this.onResize);
+    window.addEventListener('keydown', this.onKey);
+  }
+  componentWillUnmount() { window.removeEventListener('resize', this.onResize); window.removeEventListener('keydown', this.onKey); clearTimeout(this.syncT); }
+  closeModal = () => this.setState({ modal: null, form: {}, formError: '' });
+  event(type, title, extra) { return { id: this.uid(), type, title, ts: Date.now(), quad: '', note: '', ...extra }; }
+
+  renderVals() {
+    const s = this.state, w = s.w, mobile = w < 820, desktop = !mobile;
+    const QM = {
+      q1: { sub: 'Do First', title: 'Urgent & Important', desc: 'Urgent · Important', tx: '#ff6b5e', bg: '#1f1214', bd: '#ff6b5e', sh: '0 0 0 1px rgba(255,107,94,.25), 0 8px 30px rgba(255,107,94,.12)' },
+      q2: { sub: 'Schedule', title: 'Important & Not Urgent', desc: 'Important', tx: '#4ade80', bg: '#12171a', bd: '#25402f', sh: 'none' },
+      q3: { sub: 'Delegate', title: 'Urgent & Not Important', desc: 'Urgent', tx: '#aab2bf', bg: '#12151a', bd: '#232933', sh: 'none' },
+      q4: { sub: 'Eliminate', title: 'Not Important & Not Urgent', desc: 'Neither', tx: '#6b7482', bg: '#0e1116', bd: '#1c222b', sh: 'none' },
+    };
+    const QK = ['q1', 'q2', 'q3', 'q4'];
+    const MARK = { q1: '#ff6b5e', q2: '#4ade80', q3: '#8a93a1' };
+    const RAGC = { red: { tx: '#ff6b5e', bg: '#2a1517' }, amber: { tx: '#ffb938', bg: '#2a2110' }, green: { tx: '#4ade80', bg: '#10261a' } };
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const fmt = (d) => new Date(d + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const dueInfo = (d) => {
+      if (!d) return { due: '', flag: false, c: '#8a93a1' };
+      const diff = Math.round((new Date(d + 'T00:00:00') - today) / 864e5);
+      if (diff < 0) return { due: 'Overdue ' + -diff + 'd', flag: true, c: '#ff8a7e' };
+      if (diff === 0) return { due: 'Today', flag: true, c: '#ff8a7e' };
+      return { due: fmt(d), flag: false, c: '#8a93a1' };
+    };
+    const active = s.tasks.filter((t) => t.status === 'active');
+    const pad = mobile ? 16 : 24;
+    const tabs = [['matrix', 'Matrix'], ['objectives', 'Objectives'], ['activity', 'Activity']].map((t) => {
+      const on = s.view === t[0];
+      return { v: t[0], l: t[1], bg: on ? '#1d232c' : 'transparent', tx: on ? '#e8eaee' : '#8a93a1', mtx: on ? '#c6f24e' : '#8a93a1', fw: on ? 600 : 400 };
+    });
+    const sync = s.syncing ? { label: 'Syncing…', tx: '#9db4ff', bg: '#12192b', bd: '#2a3a66' } : !s.online ? { label: 'Offline · ' + s.pending + ' waiting', tx: '#ffb938', bg: '#2a2210', bd: '#5a4719' } : { label: 'Synced', tx: '#4ade80', bg: '#12161c', bd: '#232933' };
+
+    const quads = QK.map((k) => {
+      const m = QM[k];
+      const tasks = active.filter((t) => t.quad === k).sort((a, b) => (a.due || '9').localeCompare(b.due || '9')).map((t) => { const di = dueInfo(t.due); return { id: t.id, title: t.title, hasLinks: t.links.length > 0, links: t.links.length, flag: di.flag, due: di.due, dueColor: di.c }; });
+      return { ...m, tasks, count: tasks.length, empty: tasks.length === 0, minH: mobile ? 0 : 220 };
+    });
+    const dueList = active.filter((t) => dueInfo(t.due).flag).sort((a, b) => a.due.localeCompare(b.due)).map((t) => ({ id: t.id, title: t.title, due: dueInfo(t.due).due, q: QM[t.quad].sub }));
+    const qaOpts = QK.map((k) => ({ v: k, sub: QM[k].sub, tx: k === 'q4' ? '#3a4350' : QM[k].tx, op: s.qa.quad === k ? 1 : 0.35, ring: s.qa.quad === k ? '#e8eaee' : 'transparent' }));
+
+    const taskMarks = (id) => active.filter((t) => t.quad !== 'q4' && t.links.includes(id)).map((t) => ({ c: MARK[t.quad], name: QM[t.quad].sub + ': ' + t.title }));
+    const ro = { red: 0, amber: 1, green: 2 }, po = { P0: 0, P1: 1, P2: 2 };
+    const people = s.people.map((p) => ({ id: p.id, name: p.first + ' ' + p.last, ini: (p.first[0] || '') + (p.last[0] || '') }));
+    const pname = (id) => people.find((p) => p.id === id);
+    const mkInit = (i) => { const d = pname(i.dri); return { id: i.id, title: i.title, attn: i.attn, ragLabel: i.rag.toUpperCase(), tx: RAGC[i.rag].tx, pri: i.pri, dateLabel: i.date ? fmt(i.date) : '', hasDri: !!d, dri: d ? d.name : '', ini: d ? d.ini : '', tasks: taskMarks(i.id) }; };
+    const sortInits = (list) => [...list].sort((a, b) => (a.attn !== b.attn ? (a.attn ? -1 : 1) : a.rag !== b.rag ? ro[a.rag] - ro[b.rag] : a.pri !== b.pri ? po[a.pri] - po[b.pri] : a.title.localeCompare(b.title)));
+    const programs = s.programs.map((p) => { const inits = sortInits(s.initiatives.filter((i) => i.programIds.includes(p.id))).map(mkInit); return { id: p.id, title: p.title, real: true, unreal: false, ragLabel: p.rag.toUpperCase(), tx: RAGC[p.rag].tx, bg: RAGC[p.rag].bg, pri: p.pri, dateLabel: p.date ? 'Target ' + fmt(p.date) : '', tasks: taskMarks(p.id), inits, noInits: inits.length === 0 }; });
+    const orphans = s.initiatives.filter((i) => !i.programIds.length);
+    if (orphans.length) programs.push({ id: '', title: 'Unassigned initiatives', real: false, unreal: true, ragLabel: '', tx: '#6b7482', bg: '#161a21', pri: '', dateLabel: '', tasks: [], inits: sortInits(orphans).map(mkInit), noInits: false });
+    const attnCount = s.initiatives.filter((i) => i.attn).length;
+
+    const ev = s.activity.filter((e) => s.filter === 'all' || e.type === s.filter).sort((a, b) => (s.newest ? b.ts - a.ts : a.ts - b.ts));
+    const DOT = { added: '#9db4ff', done: '#4ade80', deleted: '#ff6b5e', rag: '#ffb938' }, TL = { added: 'ADDED', done: 'DONE', deleted: 'DELETED', rag: 'STATUS' };
+    const tf = (ts) => { const d = new Date(ts); const same = d.toDateString() === new Date().toDateString(); return same ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }); };
+    const events = ev.slice(0, 40).map((e) => ({ id: e.id, title: e.title, note: e.note, dot: DOT[e.type], typeUp: TL[e.type], time: tf(e.ts) }));
+    const now = Date.now(), cnt = Array.from({ length: 8 }, () => ({ a: 0, d: 0 }));
+    s.activity.forEach((e) => { const wi = Math.floor((now - e.ts) / (7 * 864e5)); if (wi >= 0 && wi < 8) { if (e.type === 'added') cnt[wi].a++; if (e.type === 'done') cnt[wi].d++; } });
+    const mx = Math.max(1, ...cnt.map((c) => Math.max(c.a, c.d)));
+    const weeks = cnt.map((c, i) => ({ l: i === 0 ? 'now' : '-' + i + 'w', ah: Math.max(2, Math.round(c.a / mx * 108)), dh: Math.max(2, Math.round(c.d / mx * 108)), at: c.a + ' added', dt: c.d + ' done' })).reverse();
+    const added = s.activity.filter((e) => e.type === 'added'), done = s.activity.filter((e) => e.type === 'done');
+    const linked = added.filter((e) => e.note && e.note.indexOf('Linked') >= 0).length;
+    const mix = QK.map((k) => ({ l: QM[k].sub, v: added.length ? Math.round(added.filter((e) => e.quad === k).length / added.length * 100) : 0, c: k === 'q4' ? '#3a4350' : QM[k].tx }));
+    const kpis = [{ l: 'TASKS ADDED', v: added.length, d: 'all time' }, { l: 'TASKS DONE', v: done.length, d: 'all time' }, { l: 'LINKED TO OBJECTIVES', v: added.length ? Math.round(linked / added.length * 100) + '%' : '0%', d: 'of added tasks' }, { l: 'STATUS CHANGES', v: s.activity.filter((e) => e.type === 'rag').length, d: 'programs & initiatives' }];
+    const filters = [['all', 'All'], ['added', 'Added'], ['done', 'Done'], ['deleted', 'Deleted'], ['rag', 'Status']].map((f) => { const on = s.filter === f[0]; return { v: f[0], l: f[1], bg: on ? '#e8eaee' : 'transparent', tx: on ? '#0e1116' : '#aab2bf', bd: on ? '#e8eaee' : '#2a313c', fw: on ? 600 : 400 }; });
+
+    const m = s.modal, f = s.form, mt = m ? m.type : '';
+    const sel = (on, tx, bg) => ({ bd: on ? tx : '#2a313c', bg: on ? bg : 'transparent', tx: on ? tx : '#8a93a1' });
+    const quadOpts = QK.map((k) => ({ v: k, sub: QM[k].sub, desc: QM[k].desc, ...sel(f.quad === k, k === 'q4' ? '#aab2bf' : QM[k].tx, QM[k].bg) }));
+    const ragOpts = ['red', 'amber', 'green'].map((r) => ({ v: r, l: r.toUpperCase(), ...sel(f.rag === r, RAGC[r].tx, RAGC[r].bg) }));
+    const priOpts = ['P0', 'P1', 'P2'].map((p) => ({ v: p, l: p, ...sel(f.pri === p, '#c6f24e', '#1a2208') }));
+    let linkOpts = [];
+    const lo = (id, label, on) => ({ id, label, ...sel(on, '#9db4ff', '#1d2a4a'), ...(on ? {} : {}) });
+    const L = f.links || [];
+    if (mt === 'task') linkOpts = [...s.programs.map((p) => lo(p.id, 'Program · ' + p.title, L.includes(p.id))), ...s.initiatives.map((i) => lo(i.id, i.title, L.includes(i.id)))];
+    if (mt === 'program') linkOpts = s.initiatives.map((i) => lo(i.id, i.title, L.includes(i.id)));
+    if (mt === 'initiative') linkOpts = s.programs.map((p) => lo(p.id, p.title, L.includes(p.id)));
+    const edit = m && m.id;
+    const names = { task: 'task', program: 'program', initiative: 'initiative', person: 'person' };
+    const c = s.confirm;
+    const cname = c ? (c.kind === 'task' ? (s.tasks.find((t) => t.id === c.id) || {}).title : c.kind === 'program' ? (s.programs.find((t) => t.id === c.id) || {}).title : c.kind === 'initiative' ? (s.initiatives.find((t) => t.id === c.id) || {}).title : (people.find((t) => t.id === c.id) || {}).name) : '';
+    const extra = c && c.kind === 'program' ? ' Its initiatives stay, but are unlinked from it.' : c && c.kind === 'initiative' ? ' It is also removed from all programs and linked tasks.' : '';
+
+    return {
+      mobile, desktop, pad, tabs, sync, offlineBanner: !s.online,
+      isMatrix: s.view === 'matrix', isObjectives: s.view === 'objectives', isActivity: s.view === 'activity',
+      showFab: mobile && s.view === 'matrix' && !m,
+      matrixSummary: active.length + ' active tasks · ' + dueList.length + ' due or overdue',
+      gridCols: mobile ? '1fr' : '1fr 1fr', quads, dueList, showDue: desktop && dueList.length > 0, qaOpts, qa: s.qa, qaLabel: QM[s.qa.quad].sub,
+      programs, people, hasPeople: people.length > 0, noPrograms: s.programs.length === 0 && s.initiatives.length === 0,
+      objSummary: s.programs.length + ' programs · ' + s.initiatives.length + ' initiatives · ' + attnCount + ' need attention',
+      kpiCols: mobile ? '1fr 1fr' : 'repeat(4,1fr)', chartCols: mobile ? '1fr' : '1.5fr 1fr', kpis, weeks, mix, filters, events, noEvents: events.length === 0, sortLabel: s.newest ? 'Newest first ▾' : 'Oldest first ▴',
+      modalOpen: !!m, ovAlign: mobile ? 'flex-end' : 'center', mRadius: mobile ? '24px 24px 0 0' : '16px', mW: mobile ? '100%' : '560px',
+      modalTitle: (edit ? 'Edit ' : 'New ') + (names[mt] || ''), form: f, formError: s.formError,
+      isTask: mt === 'task', isPerson: mt === 'person', isNotPerson: mt !== 'person', isObjForm: mt === 'program' || mt === 'initiative', isInit: mt === 'initiative',
+      quadOpts, ragOpts, priOpts, linkOpts, linksLabel: mt === 'program' ? 'INITIATIVES' : 'PROGRAMS',
+      attnBg: f.attn ? '#ffb938' : '#2a313c', attnLeft: f.attn ? 19 : 3,
+      canDelete: !!edit, canDone: mt === 'task' && !!edit, saveLabel: edit ? 'Save' : mt === 'person' ? 'Add person' : mt === 'task' ? 'Add task' : 'Create', saveML: (mt === 'task' && edit) ? '0' : 'auto',
+      confirmOpen: !!c, confirmTitle: c ? 'Delete this ' + c.kind + '?' : '', confirmText: c ? '“' + cname + '” will be removed. This action cannot be undone.' + extra : '',
+      // handlers
+      go: (e) => this.setState({ view: e.currentTarget.dataset.v }),
+      toggleOnline: () => {
+        if (this.state.syncing) return;
+        if (this.state.online) this.setState({ online: false });
+        else { this.setState({ online: true, syncing: true }); this.syncT = setTimeout(() => this.setState({ syncing: false, pending: 0 }), 1400); }
+      },
+      stop: (e) => e.stopPropagation(), closeModal: this.closeModal, closeConfirm: () => this.setState({ confirm: null }),
+      qaInput: (e) => this.setState({ qa: { ...this.state.qa, title: e.target.value } }),
+      qaPick: (e) => this.setState({ qa: { ...this.state.qa, quad: e.currentTarget.dataset.v } }),
+      qaKey: (e) => { if (e.key === 'Enter') this.qaAdd(); },
+      qaAdd: () => this.qaAdd(),
+      openNewTask: () => this.setState({ modal: { type: 'task', id: null }, form: { title: this.state.qa.title, quad: this.state.qa.quad, details: '', due: '', links: [] }, formError: '' }),
+      openNew: (e) => this.openNew(e.currentTarget.dataset.t),
+      openNewFromForm: (e) => this.openNew(e.currentTarget.dataset.t),
+      editTask: (e) => { const t = this.state.tasks.find((x) => x.id === e.currentTarget.dataset.id); if (t) this.setState({ modal: { type: 'task', id: t.id }, form: { title: t.title, quad: t.quad, details: t.details, due: t.due, links: [...t.links] }, formError: '' }); },
+      editProgram: (e) => { const p = this.state.programs.find((x) => x.id === e.currentTarget.dataset.id); if (p) this.setState({ modal: { type: 'program', id: p.id }, form: { title: p.title, rag: p.rag, pri: p.pri, date: p.date, links: this.state.initiatives.filter((i) => i.programIds.includes(p.id)).map((i) => i.id) }, formError: '' }); },
+      editInit: (e) => { const i = this.state.initiatives.find((x) => x.id === e.currentTarget.dataset.id); if (i) this.setState({ modal: { type: 'initiative', id: i.id }, form: { title: i.title, rag: i.rag, pri: i.pri, date: i.date, dri: i.dri || '', attn: i.attn, links: [...i.programIds] }, formError: '' }); },
+      editPerson: (e) => { const p = this.state.people.find((x) => x.id === e.currentTarget.dataset.id); if (p) this.setState({ modal: { type: 'person', id: p.id }, form: { first: p.first, last: p.last, job: p.job, avatar: p.avatar }, formError: '' }); },
+      setField: (e) => { const k = e.target.dataset.f; const v = e.target.value; this.setState((st) => ({ form: { ...st.form, [k]: v }, formError: '' })); },
+      pick: (e) => { const k = e.currentTarget.dataset.f, v = e.currentTarget.dataset.v; this.setState((st) => ({ form: { ...st.form, [k]: v } })); },
+      toggleLink: (e) => { const id = e.currentTarget.dataset.id; this.setState((st) => { const l = st.form.links || []; return { form: { ...st.form, links: l.includes(id) ? l.filter((x) => x !== id) : [...l, id] } }; }); },
+      toggleAttn: () => this.setState((st) => ({ form: { ...st.form, attn: !st.form.attn } })),
+      save: () => this.save(), markDone: () => this.markDone(),
+      askDelete: () => this.setState({ confirm: { kind: this.state.modal.type, id: this.state.modal.id } }),
+      doDelete: () => this.doDelete(),
+      setFilter: (e) => this.setState({ filter: e.currentTarget.dataset.v }), toggleSort: () => this.setState((st) => ({ newest: !st.newest })),
+    };
+  }
+  openNew(type) {
+    const base = { task: { title: '', quad: 'q1', details: '', due: '', links: [] }, program: { title: '', rag: 'green', pri: 'P1', date: '', links: [] }, initiative: { title: '', rag: 'green', pri: 'P1', date: '', dri: '', attn: false, links: [] }, person: { first: '', last: '', job: '', avatar: '' } };
+    this.setState({ modal: { type, id: null }, form: base[type], formError: '' });
+  }
+  qaAdd() {
+    const { qa, tasks, activity } = this.state;
+    const title = qa.title.trim();
+    if (!title) return;
+    const t = { id: this.uid(), title, quad: qa.quad, details: '', due: '', links: [], status: 'active' };
+    this.commit({ tasks: [...tasks, t], activity: [...activity, this.event('added', title, { quad: qa.quad })], qa: { ...qa, title: '' } });
+  }
+  save() {
+    const s = this.state, f = s.form, m = s.modal, id = m.id || this.uid();
+    const fail = (msg) => this.setState({ formError: msg });
+    if (m.type === 'person') {
+      if (!f.first.trim() || !f.last.trim()) return fail('First and last name are required.');
+      const p = { id, first: f.first.trim(), last: f.last.trim(), job: f.job, avatar: f.avatar };
+      this.commit({ people: m.id ? s.people.map((x) => (x.id === id ? p : x)) : [...s.people, p], modal: null, form: {} });
+      return;
+    }
+    if (!(f.title || '').trim()) return fail('Title is required.');
+    const title = f.title.trim();
+    if (m.type === 'task') {
+      const prev = s.tasks.find((t) => t.id === id);
+      const t = { id, title, quad: f.quad, details: f.details || '', due: f.due || '', links: f.links || [], status: 'active' };
+      const act = [...s.activity];
+      if (!prev) {
+        const notes = [];
+        if (t.due) notes.push('Due ' + new Date(t.due + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
+        if (t.links.some((l) => s.initiatives.some((i) => i.id === l))) notes.push('Linked to initiatives');
+        if (t.links.some((l) => s.programs.some((p) => p.id === l))) notes.push('Linked to programs');
+        act.push(this.event('added', title, { quad: t.quad, note: notes.join(' · ') }));
+      }
+      this.commit({ tasks: prev ? s.tasks.map((x) => (x.id === id ? t : x)) : [...s.tasks, t], activity: act, modal: null, form: {} });
+      return;
+    }
+    const act = [...s.activity];
+    const ragNote = (prev) => { if (prev && prev.rag !== f.rag) act.push(this.event('rag', title, { note: prev.rag[0].toUpperCase() + prev.rag.slice(1) + ' → ' + f.rag[0].toUpperCase() + f.rag.slice(1) })); };
+    if (m.type === 'program') {
+      const prev = s.programs.find((p) => p.id === id); ragNote(prev);
+      const p = { id, title, rag: f.rag, pri: f.pri, date: f.date || '' };
+      const inits = s.initiatives.map((i) => { const has = i.programIds.includes(id), want = (f.links || []).includes(i.id); return has === want ? i : { ...i, programIds: want ? [...i.programIds, id] : i.programIds.filter((x) => x !== id) }; });
+      this.commit({ programs: prev ? s.programs.map((x) => (x.id === id ? p : x)) : [...s.programs, p], initiatives: inits, activity: act, modal: null, form: {} });
+    } else {
+      const prev = s.initiatives.find((i) => i.id === id); ragNote(prev);
+      const i = { id, title, rag: f.rag, pri: f.pri, date: f.date || '', dri: f.dri || null, attn: !!f.attn, programIds: f.links || [] };
+      this.commit({ initiatives: prev ? s.initiatives.map((x) => (x.id === id ? i : x)) : [...s.initiatives, i], activity: act, modal: null, form: {} });
+    }
+  }
+  markDone() {
+    const s = this.state, id = s.modal.id, t = s.tasks.find((x) => x.id === id);
+    if (!t) return;
+    this.commit({ tasks: s.tasks.map((x) => (x.id === id ? { ...x, status: 'done' } : x)), activity: [...s.activity, this.event('done', t.title)], modal: null, form: {} });
+  }
+  doDelete() {
+    const s = this.state, { kind, id } = s.confirm;
+    const base = { confirm: null, modal: null, form: {} };
+    if (kind === 'task') {
+      const t = s.tasks.find((x) => x.id === id);
+      this.commit({ ...base, tasks: s.tasks.map((x) => (x.id === id ? { ...x, status: 'deleted' } : x)), activity: [...s.activity, this.event('deleted', t ? t.title : '')] });
+    } else if (kind === 'program') {
+      this.commit({ ...base, programs: s.programs.filter((x) => x.id !== id), initiatives: s.initiatives.map((i) => ({ ...i, programIds: i.programIds.filter((x) => x !== id) })), tasks: s.tasks.map((t) => ({ ...t, links: t.links.filter((x) => x !== id) })) });
+    } else if (kind === 'initiative') {
+      this.commit({ ...base, initiatives: s.initiatives.filter((x) => x.id !== id), tasks: s.tasks.map((t) => ({ ...t, links: t.links.filter((x) => x !== id) })) });
+    } else {
+      this.commit({ ...base, people: s.people.filter((x) => x.id !== id), initiatives: s.initiatives.map((i) => (i.dri === id ? { ...i, dri: null } : i)) });
+    }
+  }
+}
+</script>
+</body>
+</html>
