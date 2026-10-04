@@ -18,6 +18,17 @@ jobs:
     name: check (lint, typecheck, unit)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      DYNAMODB_ENDPOINT: http://localhost:8000
+    services:
+      dynamodb-local:
+        # Pinned Cloudsmith image with SHA digest.
+        # Default -inMemory mode is fine: -sharedDb is only needed when clients use different access
+        # keys or regions, and all test clients use config's fixed local credentials and AWS_REGION.
+        image: docker.artifacts.oura.cloud/main/amazon/dynamodb-local:3.3.1@sha256:ff89bd48ff32cd8d9be5fee8873b65b8854dc408f1afe881be6eb00247bc0dab
+        ports:
+          - 8000:8000
+        options: --health-cmd "curl -s -o /dev/null http://localhost:8000/" --health-interval 2s --health-timeout 5s --health-retries 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,7 +44,9 @@ jobs:
       # and point npm at https://npm.artifacts.oura.cloud/main/ before `npm ci`.
       # This needs `permissions: id-token: write` on this job plus the org's documented
       # Cloudsmith OIDC login step; the exact mechanism/service slug is not yet confirmed.
-      # Until then installs are not routed through Cloudsmith (org policy gap).
+      # The dynamodb-local service image also needs OIDC-based auth; if services: don't support
+      # OIDC tokens, switch to a separate login step followed by `docker run` instead.
+      # Until then npm installs and the service image pull are expected to fail (Cloudsmith requires auth).
 
       - run: npm ci
       - run: npm run lint
