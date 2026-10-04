@@ -2,16 +2,18 @@ import { pathToFileURL } from 'node:url'
 import { serve, type ServerType } from '@hono/node-server'
 import { createApp } from './app.ts'
 import { createDbClients, loadConfig, type Config } from './config.ts'
-import { createLogger } from './logger.ts'
+import { createLogger, type LoggerOptions } from './logger.ts'
 import { version } from './version.ts'
 
 export interface StartServerOptions {
   config: Config
   port?: number
+  loggerOptions?: LoggerOptions
 }
 
 export interface StartServerResult {
   port: number
+  server: ServerType
   close(): Promise<void>
 }
 
@@ -23,33 +25,51 @@ export interface StartServerResult {
 export async function startServer({
   config,
   port,
+  loggerOptions,
 }: StartServerOptions): Promise<StartServerResult> {
   const db = createDbClients(config)
-  const logger = createLogger({ version })
+  const logger = createLogger({ version, ...loggerOptions })
   const app = createApp({ db, tableName: config.tableName, logger, version })
 
   let actualPort: number
-  let server: ServerType
+  let server: ServerType | undefined
 
   // Use a Promise to capture the actual port or reject on listen error
-  await new Promise<void>((resolve, reject) => {
-    server = serve(
-      {
-        fetch: app.fetch,
-        port: port ?? config.port,
-        hostname: '127.0.0.1',
-      },
-      (info) => {
-        actualPort = info.port
-        resolve()
-      },
-    )
-    // Listen for errors (e.g., EADDRINUSE)
-    server.once('error', reject)
+  try {
+    await new Promise<void>((resolve, reject) => {
+      server = serve(
+        {
+          fetch: app.fetch,
+          port: port ?? config.port,
+          hostname: '127.0.0.1',
+        },
+        (info) => {
+          actualPort = info.port
+          // Remove the bind-phase error handler before resolving
+          server!.off('error', reject)
+          resolve()
+        },
+      )
+      // Listen for errors during bind (e.g., EADDRINUSE)
+      server.once('error', reject)
+    })
+  } catch (err) {
+    // Destroy DB client if bind fails
+    db.client.destroy()
+    throw err
+  }
+
+  // Attach permanent error handler for errors after binding (e.g., EMFILE on accept)
+  server!.on('error', (err) => {
+    const e = err instanceof Error ? err : new Error(String(err))
+    logger.error('server error', {
+      error: { name: e.name, message: e.message, code: (err as NodeJS.ErrnoException).code },
+    })
   })
 
   return {
     port: actualPort!,
+    server: server!,
     close: async () => {
       await new Promise<void>((resolve, reject) => {
         server!.close((err) => {
@@ -71,8 +91,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const logger = createLogger({ version })
 
   try {
-    const server = await startServer({ config })
-    logger.info('server listening', { port: server.port })
+    const result = await startServer({ config })
+    logger.info('server listening', { port: result.port })
 
     // Guard to ensure shutdown runs only once
     let isShuttingDown = false
@@ -83,7 +103,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
       isShuttingDown = true
 
       try {
-        await server.close()
+        await result.close()
         process.exit(0)
       } catch (err) {
         const e = err instanceof Error ? err : new Error(String(err))
