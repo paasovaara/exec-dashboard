@@ -4,7 +4,7 @@ Two chains can run in parallel because they touch disjoint files:
 - **Chain A:** 1.1 → 1.2 → 3.1 (`packages/shared`, `apps/backend/src/sync/store*`).
 - **Chain B:** 2.1 → 2.2 (`apps/backend/src/app.ts`, `auth/`, `config.ts`, `server.ts`, ESLint config).
 
-3.2 needs both chains; 4.1 comes last.
+3.2 needs both chains; 4.1 comes after it. 5.1 → 5.2 come last (added after the build, before the merge).
 
 ## 1. Shared sync contract and merge
 
@@ -84,3 +84,40 @@ Two chains can run in parallel because they touch disjoint files:
 ## 4. Docs
 
 - [x] 4.1 [S] **README API section.** In `README.md`, document the local API under "Local backend": endpoints, the `Authorization: Bearer dev:<userId>` token, `AUTH_MODE=dev` only working against a local loopback DynamoDB, and a `curl` push/pull example. Verify: the commands in the README work against `npm run dev:all`, and `npm run check` passes.
+
+## 5. Realistic-data integration test
+
+Added after the build at the human's request, before the merge. Goal: prove the store and the HTTP API keep every record and field intact for a realistic, made-up data set that uses the existing shared schemas and contains every data model (task, activity event, person, initiative, program). No spec change: this exercises existing sync-api scenarios at realistic shape and volume.
+
+- [ ] 5.1 [M] **Deterministic realistic data set and converter.**
+  - Add `apps/backend/src/test/realistic-data.ts`:
+    - `generateRealisticDump(seed)`: a seeded, deterministic generator (no new dependency; a small PRNG) returning a `LocalStoreDump` that passes the existing `LocalStoreDumpSchema`. Made-up but plausible content (names, job titles, avatar URLs, task titles and details, program and initiative names), never real data.
+    - Volume and shape, every model present:
+      - about 30 persons (some with `title`/`avatar`, some `null`);
+      - about 60 initiatives covering every `ragStatus`, `priority` and `needsAttention` value, with and without `targetDate` and `driId` (DRIs point at generated persons);
+      - about 12 programs covering every `ragStatus`/`priority`, each linking 0–10 initiatives, with some initiatives in several programs and some in none;
+      - about 1,500 tasks covering all four quadrants, every `status` (`active`/`done`/`deleted`), with and without `details` (including multi-line and non-ASCII text), `dueDate` (past, today, future, `null`), `metadata`, and 0–3 linked initiatives and programs;
+      - activity events consistent with the tasks: a `task_added` for every task, plus `task_done`/`task_deleted` for done/deleted tasks, with `metadata` shaped like the frontend writes it (`apps/frontend/src/context/TaskContext.tsx`: urgency, importance, dueDate, linkedInitiativeIds, linkedProgramIds).
+    - `dumpToChanges(dump, options)`: converts the dump into wire changes (`ChangeSchema`). Creates are upserts with all fields, `dueDate` as ISO strings, and link lists as `add` operations. It also adds an edit history from two devices with increasing clocks: title and details edits, RAG/priority changes, link removals and re-adds, and `delete` ops for some persons, initiatives and tasks.
+    - `expectedSnapshots(dump, changes)`: the state each entity should end up in (field values, link sets, deleted flag), derived independently of the merge code, so the test does not check the code against itself.
+  - Unit test `apps/backend/src/test/realistic-data.test.ts`:
+    - The dump passes `LocalStoreDumpSchema`, and every generated change passes `ChangeSchema`.
+    - Every model and every enum value listed above is present at least once.
+    - The same seed produces identical output.
+    - Every `driId` and link points at a generated id.
+  - Verify: `npm test -w @exec-dashboard/backend` passes.
+- [ ] 5.2 [M] **Round trip of the realistic data set through the HTTP API.** Depends on 5.1.
+  - Add `apps/backend/src/sync/realistic.test.ts`, which runs against DynamoDB Local via `createApp` with an authenticator (see `routes.test.ts`):
+    - Push all changes of the realistic data set in batches of 100 as one user. Every result is `applied`.
+    - Pull everything from no cursor with `limit=500`, following `cursor` until `hasMore` is false. There must be one snapshot per generated entity, and the counts per entity type must match.
+    - Compare each snapshot field by field with `expectedSnapshots`: values, link sets (order-insensitive), `deleted` flags and nulls.
+    - Check `GET /export`:
+      - Its `entities` equal the pulled snapshots.
+      - `changes` has exactly one entry per pushed change, in increasing `seq` order.
+      - A per-record checksum (a SHA-256 of the canonical JSON of each snapshot's data) matches the expected data for every record.
+    - Re-push the whole data set: every result is `duplicate`, and a second export is identical to the first apart from `exportedAt`.
+    - A second user who pushes nothing sees no entities.
+    - Set a generous per-test timeout. Report the run time, and keep the test under 60 s locally.
+  - Covers sync-api scenarios at realistic shape and volume: initial pull, paging, export contains everything, re-sent change is a duplicate, per-field last-writer-wins, link sets, deletes are tombstones, data partitioned per user.
+  - Verify: `npm run check` passes.
+
