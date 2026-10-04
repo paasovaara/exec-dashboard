@@ -1,5 +1,6 @@
 import type { Logger } from '@aws-lambda-powertools/logger'
 import { randomUUID } from 'node:crypto'
+import { DescribeTableCommand } from '@aws-sdk/client-dynamodb'
 import { Hono } from 'hono'
 import type { DbClients } from './config.ts'
 
@@ -17,9 +18,12 @@ export interface AppEnv {
 export const CORRELATION_HEADER = 'x-correlation-id'
 const VALID_CORRELATION_ID = /^[A-Za-z0-9_-]{1,128}$/
 
+/** Upper bound for the health probe; the spec requires a 503 within 3 s. */
+const HEALTH_TIMEOUT_MS = 2000
+
 /**
- * Builds the Hono app. Routes (e.g. /health) are added on the returned app by later
- * tasks using `deps`; this function owns only the cross-cutting behaviour.
+ * Builds the Hono app: cross-cutting behaviour (correlation id, request log, safe errors)
+ * plus /health. Later tasks add their routes on the returned app using `deps`.
  */
 export function createApp(deps: AppDeps): Hono<AppEnv> {
   const { logger } = deps
@@ -45,6 +49,24 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
       status: c.res.status,
       durationMs: Math.round((performance.now() - start) * 1000) / 1000,
     })
+  })
+
+  // Unauthenticated and returns no user data: only status and version, never error detail.
+  app.get('/health', async (c) => {
+    try {
+      // The abort signal bounds the whole send, including SDK retries/backoff.
+      await deps.db.client.send(new DescribeTableCommand({ TableName: deps.tableName }), {
+        abortSignal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
+      })
+      return c.json({ status: 'ok', version: deps.version })
+    } catch (err) {
+      const e = err instanceof Error ? err : new Error(String(err))
+      logger.warn('health check failed', {
+        correlationId: c.get('correlationId'),
+        error: { name: e.name, message: e.message },
+      })
+      return c.json({ status: 'unavailable', version: deps.version }, 503)
+    }
   })
 
   app.notFound((c) => c.json({ error: 'not_found' }, 404))
