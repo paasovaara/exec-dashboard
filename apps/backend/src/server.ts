@@ -1,6 +1,7 @@
 import { pathToFileURL } from 'node:url'
 import { serve, type ServerType } from '@hono/node-server'
 import { createApp } from './app.ts'
+import { assertDevAuthAllowed, devAuthenticator } from './auth/dev.ts'
 import { createDbClients, loadConfig, type Config } from './config.ts'
 import { createLogger, type LoggerOptions } from './logger.ts'
 import { version } from './version.ts'
@@ -27,9 +28,12 @@ export async function startServer({
   port,
   loggerOptions,
 }: StartServerOptions): Promise<StartServerResult> {
+  // Fail before touching the data store; the dev sign-in stub must never run outside local use.
+  if (config.authMode === 'dev') assertDevAuthAllowed(config, process.env)
+  const authenticator = config.authMode === 'dev' ? devAuthenticator : undefined
   const db = createDbClients(config)
   const logger = createLogger({ version, ...loggerOptions })
-  const app = createApp({ db, tableName: config.tableName, logger, version })
+  const app = createApp({ db, tableName: config.tableName, logger, version, authenticator })
 
   let actualPort: number
   let server: ServerType | undefined

@@ -32,7 +32,7 @@ Two chains can run in parallel because they touch disjoint files:
   - In `apps/backend/src/app.ts`, log `route` (the matched pattern via `hono/route`, or `unmatched`) instead of `path`. Log `userId` when `c.var.userId` is set (design §9); extend `AppEnv` with an optional `userId`.
   - Update `src/app.test.ts` and `src/health.test.ts` for these backend-api scenarios: request is logged (route `/health`), unmatched path not logged verbatim, sensitive headers not logged.
   - Verify: `npm test -w @exec-dashboard/backend` passes.
-- [ ] 2.2 [M] **Authenticator, auth middleware and dev sign-in stub.** Security-sensitive; the reviewer checks the guards. Depends on 2.1.
+- [x] 2.2 [M] **Authenticator, auth middleware and dev sign-in stub.** Security-sensitive; the reviewer checks the guards. Depends on 2.1.
   - Add the `Authenticator` interface and middleware (`src/auth/`).
   - `createApp` gets an optional `authenticator`; the middleware covers `/sync/*` and `/export` and returns `401` `{"error":"unauthorized"}`.
   - Add the `src/auth/dev.ts` token parser and `assertDevAuthAllowed`.

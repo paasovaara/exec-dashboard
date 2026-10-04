@@ -1,8 +1,9 @@
 import type { Logger } from '@aws-lambda-powertools/logger'
 import { randomUUID } from 'node:crypto'
 import { DescribeTableCommand } from '@aws-sdk/client-dynamodb'
-import { Hono } from 'hono'
-import { matchedRoutes } from 'hono/route'
+import { Hono, type Context } from 'hono'
+import { routePath } from 'hono/route'
+import { authMiddleware, type Authenticator } from './auth/authenticator.ts'
 import type { DbClients } from './config.ts'
 
 export interface AppDeps {
@@ -10,6 +11,8 @@ export interface AppDeps {
   tableName: string
   logger: Logger
   version: string
+  /** Absent means every protected route returns 401 (fail closed). */
+  authenticator?: Authenticator
 }
 
 export interface AppEnv {
@@ -41,16 +44,9 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
     const start = performance.now()
     await next()
 
-    // Determine the matched route pattern: if only the global '*' or '/*' matched, use 'unmatched'.
-    const routes = matchedRoutes(c as never)
-    const currentRouteIndex = c.req.routeIndex
-    let route = 'unmatched'
-    if (currentRouteIndex >= 0 && routes[currentRouteIndex]) {
-      const matchedPath = routes[currentRouteIndex].path
-      if (matchedPath !== '*' && matchedPath !== '/*') {
-        route = matchedPath
-      }
-    }
+    // If only the global '*' or '/*' matched, report 'unmatched'.
+    const matched = routePath(c as Context<AppEnv>)
+    const route = matched === '' || matched === '*' || matched === '/*' ? 'unmatched' : matched
 
     // Hono routes handler errors to onError, so this runs exactly once, also for 500s.
     // Deliberately logs no headers or bodies.
@@ -67,6 +63,11 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
     }
     logger.info('request completed', logData)
   })
+
+  // Everything except /health requires sign-in; data routes are added under /sync/* and /export.
+  const auth = authMiddleware(deps.authenticator)
+  app.use('/sync/*', auth)
+  app.use('/export', auth)
 
   // Unauthenticated and returns no user data: only status and version, never error detail.
   app.get('/health', async (c) => {

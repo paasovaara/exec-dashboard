@@ -77,6 +77,7 @@ describe('request logging', () => {
     })
     expect(typeof all[0]?.timestamp).toBe('string')
     expect(typeof all[0]?.durationMs).toBe('number')
+    expect(all[0]).not.toHaveProperty('userId')
   })
 
   it('does not log sensitive headers or bodies', async () => {
