@@ -9,7 +9,7 @@ Independent after 1.1: groups 2 and 3 can run in parallel. Group 4 needs 2 and 3
 
 ## 2. Unit tests: shared
 
-- [ ] 2.1 [S] Add `packages/shared/vitest.config.ts` (node env) and a `test` script; add a smoke test parsing a valid and an invalid task with the zod schema in `packages/shared/src/schemas/task.ts`. Verify `npm test --workspace=packages/shared` passes, and fails when the schema's required field check is removed.
+- [x] 2.1 [S] Add `packages/shared/vitest.config.ts` (node env) and a `test` script; add a smoke test parsing a valid and an invalid task with the zod schema in `packages/shared/src/schemas/task.ts`. Verify `npm test --workspace=packages/shared` passes, and fails when the schema's required field check is removed.
 
 ## 3. Unit and component tests: frontend
 
