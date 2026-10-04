@@ -188,6 +188,21 @@ describe('applyChange: tombstones', () => {
     expect(r2.state.fields.title).toBe('only');
   });
 
+  it('delete before create: a complete create upsert is applied and the entity stays deleted', () => {
+    const r1 = applyChange(undefined, del(100), 1);
+    expect(r1.ok).toBe(true);
+    if (!r1.ok) return;
+    const r2 = applyChange(r1.state, mk({ ...hlc(200), fields: taskFields }), 2);
+    expect(r2.ok).toBe(true);
+    if (!r2.ok) return;
+    expect(r2.state.deleted?.clock.wallMs).toBe(100);
+    expect(r2.state.fields).toEqual(taskFields);
+    expect(r2.state.createdSeq).toBe(1);
+    const snap = toSnapshot('task', TASK, r2.state);
+    expect(snap.deleted).toBe(true);
+    expect(snap.data).toMatchObject(taskFields);
+  });
+
   it('tombstone keeps the greatest delete clock regardless of order', () => {
     const a = run([createTask(), del(300), del(200)]);
     const b = run([createTask(), del(200), del(300)]);
@@ -248,5 +263,47 @@ describe('order independence', () => {
     expect(results).toHaveLength(24);
     for (const r of results) expect(r).toEqual(results[0]);
     expect(results[0].snap).toMatchObject({ title: 'C', urgency: false, details: 'b', linkedProgramIds: [Y, Z] });
+  });
+});
+
+describe('reserved keys', () => {
+  it('fields and link ids named __proto__/constructor do not pollute prototypes and merge deterministically', () => {
+    // Passed directly (no schema), as JSON.parse would produce them from a hostile payload.
+    const fields = JSON.parse('{"__proto__":{"polluted":"yes"},"constructor":"c","toString":"t","title":"T","urgency":true,"importance":false}');
+    const links = JSON.parse('{"__proto__":{"add":["' + X + '"]},"linkedProgramIds":{"add":["__proto__","constructor"]}}');
+    const change = {
+      changeId: changeId(),
+      deviceId: 'dev',
+      hlc: { wallMs: 100, counter: 0 },
+      entityType: 'task',
+      entityId: TASK,
+      op: 'upsert',
+      fields,
+      links,
+    } as unknown as Change;
+
+    const a = applyChange(undefined, change, 1);
+    const b = applyChange(undefined, change, 1);
+    expect(a.ok && b.ok).toBe(true);
+    if (!a.ok || !b.ok) return;
+
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(Object.prototype).not.toHaveProperty('polluted');
+    for (const obj of [a.state.fields, a.state.clocks, a.state.links, a.state.links.linkedProgramIds]) {
+      expect(Object.getPrototypeOf(obj)).toBe(Object.prototype);
+    }
+    // Reserved names are stored as ordinary own data, not dropped as "older than an inherited clock".
+    expect(Object.hasOwn(a.state.fields, '__proto__')).toBe(true);
+    expect(a.state.fields.constructor).toBe('c');
+    expect(a.state.fields.toString).toBe('t');
+    expect(Object.getOwnPropertyDescriptor(a.state.clocks, 'constructor')?.value).toMatchObject({ seq: 1 });
+    expect(Object.hasOwn(a.state.links, '__proto__')).toBe(true);
+    expect(toSnapshot('task', TASK, a.state).data.linkedProgramIds).toEqual(['__proto__', 'constructor']);
+
+    expect(JSON.stringify(a.state)).toBe(JSON.stringify(b.state));
+    // A later change to the same reserved field follows normal LWW.
+    const later = { ...change, hlc: { wallMs: 200, counter: 0 }, fields: JSON.parse('{"constructor":"c2"}'), links: undefined } as unknown as Change;
+    const c = applyChange(a.state, later, 2);
+    expect(c.ok && c.state.fields.constructor).toBe('c2');
   });
 });

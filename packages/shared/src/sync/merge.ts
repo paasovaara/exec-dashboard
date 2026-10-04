@@ -32,6 +32,17 @@ const newer = (incoming: Clock, existing: Clock | undefined): boolean =>
   existing === undefined || compareClock(incoming, existing) > 0;
 
 /**
+ * Own-property read/write helpers. Keys come from client input, so reserved names such as
+ * `__proto__` or `constructor` must never resolve to inherited members (which would e.g. make
+ * `clocks.constructor` look like an existing clock) nor invoke the `__proto__` setter on write.
+ */
+const own = <T>(obj: Record<string, T>, key: string): T | undefined =>
+  Object.hasOwn(obj, key) ? obj[key] : undefined;
+const setOwn = <T>(obj: Record<string, T>, key: string, value: T): void => {
+  Object.defineProperty(obj, key, { value, writable: true, enumerable: true, configurable: true });
+};
+
+/**
  * Applies one change to an entity's state. Pure: returns a new state, never mutates `state`.
  *
  * - Fields: per-field last-writer-wins by (wallMs, counter, deviceId, seq). `null` is stored as
@@ -73,9 +84,9 @@ export function applyChange(state: EntityState | undefined, change: Change, seq:
 
   for (const [key, value] of Object.entries(change.fields ?? {})) {
     if (value === undefined) continue; // keep the state free of undefined values
-    if (newer(clock, next.clocks[key])) {
-      next.fields[key] = value;
-      next.clocks[key] = clock;
+    if (newer(clock, own(next.clocks, key))) {
+      setOwn(next.fields, key, value);
+      setOwn(next.clocks, key, clock);
     }
   }
 
@@ -88,17 +99,18 @@ export function applyChange(state: EntityState | undefined, change: Change, seq:
       ...[...removed].map((id): [string, boolean] => [id, false]),
     ];
     if (ops.length === 0) continue;
-    const entries = (next.links[list] = { ...(next.links[list] ?? {}) });
+    const entries = { ...(own(next.links, list) ?? {}) };
+    setOwn(next.links, list, entries);
     for (const [id, present] of ops) {
-      if (newer(clock, entries[id]?.clock)) {
-        entries[id] = { present, clock };
+      if (newer(clock, own(entries, id)?.clock)) {
+        setOwn(entries, id, { present, clock });
       }
     }
   }
 
   if (state === undefined) {
     const required: readonly string[] = CREATE_REQUIRED_KEYS[change.entityType];
-    if (!required.every((k) => next.fields[k] !== undefined && next.fields[k] !== null)) {
+    if (!required.every((k) => own(next.fields, k) !== undefined && own(next.fields, k) !== null)) {
       return { ok: false, error: 'incomplete_entity' };
     }
   }
@@ -110,7 +122,7 @@ export function applyChange(state: EntityState | undefined, change: Change, seq:
 export function toSnapshot(entityType: EntityType, entityId: string, state: EntityState): Snapshot {
   const data: Record<string, unknown> = { ...state.fields };
   for (const list of LINK_LIST_NAMES[entityType] as readonly string[]) {
-    data[list] = Object.entries(state.links[list] ?? {})
+    data[list] = Object.entries(own(state.links, list) ?? {})
       .filter(([, v]) => v.present)
       .map(([id]) => id)
       .sort();

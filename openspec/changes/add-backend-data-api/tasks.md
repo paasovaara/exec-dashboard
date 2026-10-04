@@ -49,7 +49,7 @@ Two chains can run in parallel because they touch disjoint files:
 
 ## 3. Store and endpoints
 
-- [ ] 3.1 [L] **DynamoDB sync store.**
+- [x] 3.1 [L] **DynamoDB sync store.**
   - Add `apps/backend/src/sync/store.ts` with these functions, using the item layout of design §3 and the transaction and retry protocol of design §4:
     - `pushChanges(userId, changes)`, which returns per-change results.
     - `pullSince(userId, cursor, limit)`.
