@@ -89,7 +89,7 @@ Two chains can run in parallel because they touch disjoint files:
 
 Added after the build at the human's request, before the merge. Goal: prove the store and the HTTP API keep every record and field intact for a realistic, made-up data set that uses the existing shared schemas and contains every data model (task, activity event, person, initiative, program). No spec change: this exercises existing sync-api scenarios at realistic shape and volume.
 
-- [ ] 5.1 [M] **Deterministic realistic data set and converter.**
+- [x] 5.1 [M] **Deterministic realistic data set and converter.**
   - Add `apps/backend/src/test/realistic-data.ts`:
     - `generateRealisticDump(seed)`: a seeded, deterministic generator (no new dependency; a small PRNG) returning a `LocalStoreDump` that passes the existing `LocalStoreDumpSchema`. Made-up but plausible content (names, job titles, avatar URLs, task titles and details, program and initiative names), never real data.
     - Volume and shape, every model present:
