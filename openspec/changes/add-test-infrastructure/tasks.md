@@ -13,7 +13,7 @@ Independent after 1.1: groups 2 and 3 can run in parallel. Group 4 needs 2 and 3
 
 ## 3. Unit and component tests: frontend
 
-- [ ] 3.1 [M] Add `apps/frontend/vitest.config.ts` (jsdom, setup file registering jest-dom, cleanup between tests) and a `test` script, plus `tsconfig.test.json` so test files typecheck without loosening the app config. Verify `tsc -b` still passes.
+- [x] 3.1 [M] Add `apps/frontend/vitest.config.ts` (jsdom, setup file registering jest-dom, cleanup between tests) and a `test` script, plus `tsconfig.test.json` so test files typecheck without loosening the app config. Verify `tsc -b` still passes.
 - [ ] 3.2 [S] Add a smoke component test rendering `ConnectionStatusBanner` (or the nearest simple presentational component) with React Testing Library. Verify it passes and fails if the asserted text changes.
 
 ## 4. End-to-end tests
