@@ -16,7 +16,10 @@
     "test:e2e": "npm run test:e2e --workspace=apps/frontend --",
     "typecheck": "tsc -b apps/frontend && npm run typecheck --workspaces --if-present",
     "check": "npm run lint && npm run typecheck && npm test && npm run test:e2e",
-    "seed:from-dump": "tsx scripts/seed-from-localstore.ts"
+    "seed:from-dump": "tsx scripts/seed-from-localstore.ts",
+    "db:up": "docker compose up -d --wait dynamodb-local",
+    "db:down": "docker compose down",
+    "db:reset": "npm run db:down && npm run db:up"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.49.4",

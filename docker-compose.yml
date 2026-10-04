@@ -1,0 +1,14 @@
+# Local DynamoDB for backend development and tests. In-memory: data is lost on restart,
+# so `npm run db:reset` (down + up) wipes everything. No AWS account or credentials needed.
+services:
+  dynamodb-local:
+    image: docker.artifacts.oura.cloud/main/amazon/dynamodb-local:3.3.1@sha256:ff89bd48ff32cd8d9be5fee8873b65b8854dc408f1afe881be6eb00247bc0dab
+    command: ["-jar", "DynamoDBLocal.jar", "-inMemory", "-sharedDb"]
+    ports:
+      - "8000:8000"
+    # GET / returns 400 once the server is up, so only connection failure counts as unhealthy.
+    healthcheck:
+      test: ["CMD", "curl", "-s", "-o", "/dev/null", "http://localhost:8000/"]
+      interval: 2s
+      timeout: 3s
+      retries: 15

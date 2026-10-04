@@ -3,7 +3,12 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "scripts": {},
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "setup-table": "tsx scripts/setup-table.ts"
+  },
   "dependencies": {
     "@exec-dashboard/shared": "*",
     "@aws-lambda-powertools/logger": "2.35.0",
