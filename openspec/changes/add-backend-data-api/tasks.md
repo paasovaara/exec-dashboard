@@ -83,4 +83,4 @@ Two chains can run in parallel because they touch disjoint files:
 
 ## 4. Docs
 
-- [ ] 4.1 [S] **README API section.** In `README.md`, document the local API under "Local backend": endpoints, the `Authorization: Bearer dev:<userId>` token, `AUTH_MODE=dev` only working against a local loopback DynamoDB, and a `curl` push/pull example. Verify: the commands in the README work against `npm run dev:all`, and `npm run check` passes.
+- [x] 4.1 [S] **README API section.** In `README.md`, document the local API under "Local backend": endpoints, the `Authorization: Bearer dev:<userId>` token, `AUTH_MODE=dev` only working against a local loopback DynamoDB, and a `curl` push/pull example. Verify: the commands in the README work against `npm run dev:all`, and `npm run check` passes.
