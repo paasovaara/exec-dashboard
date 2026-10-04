@@ -5,7 +5,7 @@ Order: 1 → 2 → 3.1, then 3.2 and 3.3 can run in parallel; group 4 needs grou
 ## 1. Dependencies
 
 - [ ] 1.1 [S] Confirm the DynamoDB Local image is available through Cloudsmith (`docker pull docker.artifacts.oura.cloud/main/amazon/dynamodb-local:<latest stable tag>`) and record the exact tag/digest to pin. If it is not mirrored or needs credentials you don't have, stop and report; do not fall back to Docker Hub. Verify: pull output in the report.
-- [ ] 1.2 [S] Create `apps/backend/package.json` (`@exec-dashboard/backend`, private, `type: module`) and install exact-pinned `hono`, `@hono/node-server`, `@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`, `@aws-lambda-powertools/logger`, `zod` (same major as `packages/shared`), dev `vitest` (same version as the other workspaces), `typescript`, ESLint deps matching the frontend, and root dev `concurrently`. Run `npm audit` and report Moderate+ findings. Verify: `npm ls` resolves them and the lockfile entries resolve from `npm.artifacts.oura.cloud`.
+- [x] 1.2 [S] Create `apps/backend/package.json` (`@exec-dashboard/backend`, private, `type: module`) and install exact-pinned `hono`, `@hono/node-server`, `@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`, `@aws-lambda-powertools/logger`, `zod` (same major as `packages/shared`), dev `vitest` (same version as the other workspaces), `typescript`, ESLint deps matching the frontend, and root dev `concurrently`. Run `npm audit` and report Moderate+ findings. Verify: `npm ls` resolves them and the lockfile entries resolve from `npm.artifacts.oura.cloud`.
 
 ## 2. Workspace, local data store and test harness
 
