@@ -28,21 +28,21 @@ Use `openspec instructions apply --change "<name>" --json` for the task list and
 2. **Brief the implementer** with only what it needs: task text, the exact spec scenarios, relevant design notes, file paths, the design handoff path for `[UI]`, and the test requirement. Do not pass the whole change.
 3. If it replies `ESCALATE`/`BLOCKED`: escalate one tier (light → implementer → senior), or stop and ask the human if the cause is the spec. A spec gap is never patched by an agent.
 4. **Review**: dispatch `reviewer` with the task, scenarios and the diff scope. On `CHANGES_REQUESTED`, send must-fix items back to the implementer (one tier up after the second failed round). Max two fix rounds per tier, then stop and ask the human; there is no tier above senior.
-5. On `APPROVE`: run the relevant tests yourself once, tick the task in `tasks.md`, and make one conventional commit for the task (on `change/<name>`).
+5. On `APPROVE`: run `npm run check` (see AGENTS.md for environment handling); if it fails, do not commit, send findings back via the normal fix loop (escalation rules apply). On success, tick the task in `tasks.md` and make one conventional commit for the task (on `change/<name>`).
 
 ## 4. Finish and open the PR
 
 **Local mode:**
 
-1. Run the full checks (lint, typecheck, tests; `npm run check` once it exists); all must pass.
-2. Dispatch `reviewer` once over the whole branch diff (`git diff main...HEAD`) for integration problems across tasks; fix via the normal loop.
+1. Run `npm run check`; all must pass (per the rule in AGENTS.md, environment reasons are reported, not skipped).
+2. Dispatch `reviewer` once over the whole branch diff (`git diff main...HEAD`) for integration problems across tasks; fix via the normal loop. After any fixes, re-run `npm run check` before step 4.
 3. Report the commit list (`git log --oneline main..HEAD`) and the usual summary (tasks done/skipped/blocked, tests added, model per task, reviewer nits, spec deviations).
-4. **Human decision 1, merge:** ask with AskUserQuestion whether to merge `change/<name>` into local `main` (options: merge / not yet). Only on "merge": `git switch main && git merge --no-ff change/<name>`. Do not push; do not delete the branch unasked.
-5. **Human decision 2, archive:** after the merge, ask with AskUserQuestion whether to archive the spec (options: archive / not yet). Only on "archive": run `/opsx:archive` on `main` and commit the result as `docs(spec): archive <name>`. Never archive without that yes.
+4. **Human decision 1, merge:** ask with AskUserQuestion whether to merge `change/<name>` into local `main` (options: merge / not yet). Only on "merge": `git switch main && git merge --no-ff --no-commit change/<name>`, if it stops with conflicts, `git merge --abort` and report to the human (never resolve conflicts on `main` unasked); otherwise run `npm run check` on the merged tree; if it passes, `git commit` with message `chore: merge change/<name>`; if it fails, `git merge --abort`, do not merge, and send findings back through the fix loop / report to the human.
+5. **Human decision 2, archive:** after the merge, ask with AskUserQuestion whether to archive the spec (options: archive / not yet). Only on "archive": run `/opsx:archive` on `main`, run `npm run check`, and only if it passes commit the result as `docs(spec): archive <name>` (on failure, do not commit; report to the human). Never archive without that yes.
 
 **PR mode:**
 
-1. Run lint, typecheck and the full test suite; all must pass.
+1. Run `npm run check`; all must pass (per AGENTS.md, environment reasons are reported, not skipped).
 2. Dispatch `reviewer` once over the whole branch diff (`git diff origin/main...HEAD`) for integration problems across tasks. On `CHANGES_REQUESTED`, fix via the normal loop.
 3. Verify the push target: `git remote get-url origin` must belong to an approved org (see AGENTS.md); otherwise stop and tell the human. Push `change/<name>` and open the PR with `gh pr create` (body per AGENTS.md: summary, spec link, tasks with tier/model, test evidence, reviewer verdicts).
 4. Run `scripts/harness/pr-risk.sh "<name>"`.
