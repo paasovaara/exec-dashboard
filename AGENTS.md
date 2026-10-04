@@ -34,8 +34,8 @@ Stack: TypeScript monorepo (npm workspaces): `apps/frontend`, `packages/shared`;
 ## Rules for every agent
 
 - **Spec is the source of truth.** Implement what the delta specs say, no more. If the spec is wrong or silent, stop and report; do not improvise or narrow it.
-- **Every task ships with tests** that exercise the scenarios the task covers (Vitest for unit/integration, Playwright for UI/offline flows). A task is not done until its tests exist, fail without the change, and pass with it. No test infra yet? Setting it up is its own task, first.
-- **Verify before claiming done.** Run the repo's lint, typecheck and relevant tests and report real output.
+- **Every task ships with tests** that exercise the scenarios the task covers (Vitest for unit/integration, Playwright for UI/offline flows). A task is not done until its tests exist, fail without the change, and pass with it.
+- **Verify before claiming done.** Run `npm run check` (lint, typecheck, `npm test`, `npm run test:e2e` in that order; stops at the first failure) and report actual output. Extra args are forwarded: `npm test -- --reporter=json`. For machine-readable e2e output use `npm run --silent test:e2e -- --reporter=json` (npm's own banner otherwise corrupts stdout).
 - Only the orchestrator ticks `tasks.md` boxes (after the reviewer's `APPROVE`) and writes `.approved`. Ticking is allowed without re-confirmation: the spec fingerprint ignores checkbox state, but any edit to task text, tiers or other artifacts voids the approval. Implementers and the reviewer do not touch `openspec/`.
 - Keep diffs minimal and in the repo's existing style. No drive-by refactors.
 - **Branches only.** Work on `change/<name>` (created at the confirm gate); never commit to `main` except through the human-confirmed merge (local mode) or a merged PR (`Mode: pr`), and never push in `Mode: local`. One conventional commit per reviewer-approved task. Never force-push or rewrite pushed history.
