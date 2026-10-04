@@ -106,7 +106,7 @@ Added after the build at the human's request, before the merge. Goal: prove the 
     - The same seed produces identical output.
     - Every `driId` and link points at a generated id.
   - Verify: `npm test -w @exec-dashboard/backend` passes.
-- [ ] 5.2 [M] **Round trip of the realistic data set through the HTTP API.** Depends on 5.1.
+- [x] 5.2 [M] **Round trip of the realistic data set through the HTTP API.** Depends on 5.1.
   - Add `apps/backend/src/sync/realistic.test.ts`, which runs against DynamoDB Local via `createApp` with an authenticator (see `routes.test.ts`):
     - Push all changes of the realistic data set in batches of 100 as one user. Every result is `applied`.
     - Pull everything from no cursor with `limit=500`, following `cursor` until `hasMore` is false. There must be one snapshot per generated entity, and the counts per entity type must match.

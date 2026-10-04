@@ -14,7 +14,8 @@
  *    (wallMs, counter, deviceId, position), where deviceId compares as a plain string
  *    ('device-b' beats 'device-a') and position is the index in the pushed change list
  *    (the server's seq is assigned in push order). A null value is a value (it clears).
- *  - Every link id is decided on its own by the newest add/remove touching it.
+ *  - Every link id is decided on its own by the newest add/remove touching it (an id both added
+ *    and removed by one change is removed).
  *  - A delete is a tombstone that wins forever; fields and links keep merging under it.
  *
  * The change list deliberately contains these conflict cases:
@@ -252,12 +253,16 @@ const stripUndefined = (o: Record<string, unknown>): Record<string, unknown> =>
   Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined))
 
 /** A value for `key` that differs from `value` and is valid for the field. */
-function competingValue(key: string, value: unknown): unknown {
+function competingValue(key: string, value: unknown, personIds: readonly string[], refMs: number): unknown {
   const enums: Record<string, readonly string[]> = { ragStatus: RAG, priority: PRIORITY, status: STATUS }
   if (enums[key]) return enums[key].find((v) => v !== value)
-  if (value === null) return key === 'dueDate' ? '2026-12-31T12:00:00.000Z' : `competing ${key}`
+  // A different generated person, so the expected state never has a dangling driId.
+  if (key === 'driId') return personIds.find((id) => id !== value) ?? null
+  if (key === 'targetDate') return value === '2027-01-15' ? isoDay(refMs + 45 * DAY_MS) : '2027-01-15'
+  if (key === 'dueDate') return value === '2027-01-15T12:00:00.000Z' ? new Date(refMs + 45 * DAY_MS).toISOString() : '2027-01-15T12:00:00.000Z'
+  if (value === null) return `competing ${key}`
   if (typeof value === 'boolean') return !value
-  if (typeof value === 'string') return key === 'dueDate' || key === 'targetDate' ? '2027-01-15T12:00:00.000Z'.slice(0, key === 'targetDate' ? 10 : 24) : key === 'driId' ? value.replace(/^./, (c) => (c === '0' ? '1' : '0')) : `${value} (b)`
+  if (typeof value === 'string') return `${value} (b)`
   return { editedBy: 'competing' }
 }
 
@@ -426,7 +431,7 @@ export function dumpToChanges(dump: LocalStoreDump, options: ChangeOptions = {})
       const key = Object.keys(field)[0]
       const edits: Array<[Clock, Record<string, unknown>]> = [
         [a, field],
-        [b, { [key]: competingValue(key, field[key]) }],
+        [b, { [key]: competingValue(key, field[key], personIds, refMs) }],
       ]
       if (chance(rng, 0.5)) edits.reverse()
       for (const [clock, fields] of edits) emit(e.type, e.id, 'upsert', clock, fields)
@@ -526,8 +531,10 @@ export function expectedSnapshots(dump: LocalStoreDump, changes: readonly Change
         const cur = ids.get(id)
         if (!cur || newerThan(stamp, cur.stamp)) ids.set(id, { stamp, present })
       }
-      for (const id of op.add ?? []) apply(id, true)
-      for (const id of op.remove ?? []) apply(id, false)
+      // An id in both `add` and `remove` of one change: remove wins (same as merge.ts).
+      const removed = new Set(op.remove ?? [])
+      for (const id of op.add ?? []) if (!removed.has(id)) apply(id, true)
+      for (const id of removed) apply(id, false)
     }
   })
 

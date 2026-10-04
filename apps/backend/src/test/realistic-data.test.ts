@@ -13,8 +13,8 @@ describe('generateRealisticDump', () => {
     expect(dump.initiatives).toHaveLength(60)
     expect(dump.programs).toHaveLength(12)
     expect(dump.tasks).toHaveLength(1500)
-    const done = dump.tasks.filter((t) => t.status !== 'active').length
-    expect(dump.activity).toHaveLength(1500 + done)
+    const finished = dump.tasks.filter((t) => t.status !== 'active').length
+    expect(dump.activity).toHaveLength(1500 + finished)
   })
 
   it('is deterministic per seed and differs between seeds', () => {
@@ -61,6 +61,7 @@ describe('generateRealisticDump', () => {
     expect(dump.tasks.some((t) => day(t) !== undefined && day(t)! > REF)).toBe(true)
     expect(dump.tasks.some((t) => t.dueDate === null)).toBe(true)
     expect(dump.tasks.some((t) => t.metadata !== undefined)).toBe(true)
+    expect(dump.tasks.some((t) => t.metadata === undefined)).toBe(true)
     for (let n = 0; n <= 3; n++) {
       expect(dump.tasks.some((t) => t.linkedInitiativeIds?.length === n)).toBe(true)
       expect(dump.tasks.some((t) => t.linkedProgramIds?.length === n)).toBe(true)
@@ -88,6 +89,11 @@ describe('generateRealisticDump', () => {
       for (const id of t.linkedInitiativeIds ?? []) expect(initiatives.has(id)).toBe(true)
       for (const id of t.linkedProgramIds ?? []) expect(programs.has(id)).toBe(true)
       expect(dump.activity.filter((a) => a.taskId === t.id && a.type === 'task_added')).toHaveLength(1)
+    }
+    for (const t of dump.tasks) {
+      const types = dump.activity.filter((a) => a.taskId === t.id).map((a) => a.type)
+      expect(types.includes('task_done')).toBe(t.status === 'done')
+      expect(types.includes('task_deleted')).toBe(t.status === 'deleted')
     }
     for (const a of dump.activity) {
       const task = tasks.get(a.taskId)
@@ -152,5 +158,31 @@ describe('expectedSnapshots', () => {
     expect(lastname([a, b])).toBe('FromB')
     expect(lastname([b, a])).toBe('FromB')
     expect(lastname([a, { ...b, hlc: { wallMs: 5, counter: 0 }, fields: { lastname: 'FromB' } }, { ...a, changeId: '33333333-3333-4333-8333-333333333333', hlc: { wallMs: 5, counter: 1 }, fields: { lastname: 'A-counter' } }])).toBe('A-counter')
+  })
+
+  it('keeps expected initiative driIds pointing at generated persons', () => {
+    const persons = new Set(dump.persons.map((p) => p.id))
+    let checked = 0
+    for (const i of dump.initiatives) {
+      const driId = expected.get(snapshotKey('initiative', i.id))!.data.driId
+      if (driId === null || driId === undefined) continue
+      expect(persons.has(driId as string)).toBe(true)
+      checked++
+    }
+    expect(checked).toBeGreaterThan(0)
+  })
+
+  it('lets remove win when one change adds and removes the same link id', () => {
+    const p = dump.programs[0]
+    const change = ChangeSchema.parse({
+      changeId: '44444444-4444-4444-8444-444444444444',
+      deviceId: 'device-a',
+      hlc: { wallMs: 1, counter: 0 },
+      entityType: 'program',
+      entityId: p.id,
+      op: 'upsert',
+      links: { initiativeIds: { add: [dump.initiatives[0].id], remove: [dump.initiatives[0].id] } },
+    })
+    expect(expectedSnapshots(dump, [change]).get(snapshotKey('program', p.id))!.data.initiativeIds).toEqual([])
   })
 })
