@@ -11,7 +11,11 @@
     "dev": "npm run dev --workspace=apps/frontend",
     "build": "npm run build --workspace=apps/frontend",
     "preview": "npm run preview --workspace=apps/frontend",
-    "lint": "npm run lint --workspace=apps/frontend",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm test --workspaces --if-present --",
+    "test:e2e": "npm run test:e2e --workspace=apps/frontend --",
+    "typecheck": "tsc -b apps/frontend && npm run typecheck --workspaces --if-present",
+    "check": "npm run lint && npm run typecheck && npm test && npm run test:e2e",
     "seed:from-dump": "tsx scripts/seed-from-localstore.ts"
   },
   "devDependencies": {

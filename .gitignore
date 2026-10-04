@@ -32,3 +32,8 @@ supabase/snippets/
 .env
 .env.local
 .env.seed
+
+# Playwright
+playwright-report/
+test-results/
+blob-report/

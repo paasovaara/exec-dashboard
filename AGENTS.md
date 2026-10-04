@@ -16,8 +16,8 @@ Stack: TypeScript monorepo (npm workspaces): `apps/frontend`, `packages/shared`;
 2. **Human reviews the spec.** Every requirement change (anything under `openspec/specs/` or `requirements.md`) goes through a change proposal and a human. Agents never edit specs directly, and never mark a spec approved on their own.
 3. **Confirm gate.** `/harness:build <name>` validates the change, summarizes it, and asks the human to confirm. Only a "yes" writes `openspec/changes/<name>/.approved` (a fingerprint of the artifacts). If the artifacts change afterwards, the fingerprint no longer matches and confirmation is asked again.
 4. **Build** (`/harness:build`). The main session is the **orchestrator**: it splits work by the tier tags in `tasks.md` and dispatches subagents (cheapest model that can do the job), then sends each result to the **reviewer**.
-5. **Pull request.** Everything happens on a branch, never on `main`; the orchestrator opens a PR when the build is done and the merge policy below decides who merges.
-6. **Archive** (`/opsx:archive`) happens after the PR is merged, on its own `archive/<name>` branch and PR, always human-reviewed because it merges delta specs into `openspec/specs/`.
+5. **Merge.** Everything happens on a branch, never on `main`. `Mode: pr`: the orchestrator opens a PR when the build is done and the merge policy below decides who merges. `Mode: local`: the human confirms the merge of `change/<name>` into local `main` (see Harness mode).
+6. **Archive** (`/opsx:archive`) happens after the merge and is always human-confirmed because it merges delta specs into `openspec/specs/`. `Mode: pr`: on its own `archive/<name>` branch and PR. `Mode: local`: on `main`, after the human's yes.
 
 ## Roles and models
 
@@ -34,17 +34,18 @@ Stack: TypeScript monorepo (npm workspaces): `apps/frontend`, `packages/shared`;
 ## Rules for every agent
 
 - **Spec is the source of truth.** Implement what the delta specs say, no more. If the spec is wrong or silent, stop and report; do not improvise or narrow it.
-- **Every task ships with tests** that exercise the scenarios the task covers (Vitest for unit/integration, Playwright for UI/offline flows). A task is not done until its tests exist, fail without the change, and pass with it. No test infra yet? Setting it up is its own task, first.
-- **Verify before claiming done.** Run the repo's lint, typecheck and relevant tests and report real output.
-- Only the orchestrator ticks `tasks.md` boxes and writes `.approved`. Implementers and the reviewer do not touch `openspec/`.
+- **Every task ships with tests** that exercise the scenarios the task covers (Vitest for unit/integration, Playwright for UI/offline flows). A task is not done until its tests exist, fail without the change, and pass with it.
+- **Verify before claiming done.** Run `npm run check` (lint, typecheck, `npm test`, `npm run test:e2e` in that order; stops at the first failure) and report actual output. Extra args are forwarded: `npm test -- --reporter=json`. For machine-readable e2e output use `npm run --silent test:e2e -- --reporter=json` (npm's own banner otherwise corrupts stdout).
+- **`npm run check` gate:** Before every task commit on `change/<name>` and before merging into `main`, `npm run check` must pass on the final state. The archive commit on `main` is gated too. Exempt: only the planning commit (`docs(spec): <name>`), which lands on `change/<name>`. A failing run blocks the commit and fixes go back through the normal implement/review loop. If it cannot run for environment reasons (e.g. Playwright browser missing), tell the human instead of skipping. Never skip with `--no-verify` or by editing the script or tests.
+- Only the orchestrator ticks `tasks.md` boxes (after the reviewer's `APPROVE`) and writes `.approved`. Ticking is allowed without re-confirmation: the spec fingerprint ignores checkbox state, but any edit to task text, tiers or other artifacts voids the approval. Implementers and the reviewer do not touch `openspec/`.
 - Keep diffs minimal and in the repo's existing style. No drive-by refactors.
-- **Branches only (`Mode: pr`).** Work on `change/<name>` (created at the confirm gate); never commit or push to `main`. One conventional commit per reviewer-approved task. Never force-push or rewrite pushed history.
+- **Branches only.** Work on `change/<name>` (created at the confirm gate); never commit to `main` except through the human-confirmed merge and archive commit (local mode) or a merged PR (`Mode: pr`), and never push in `Mode: local`. One conventional commit per reviewer-approved task. Never force-push or rewrite pushed history.
 
 ## Harness mode
 
-**Mode: local** (temporary, until access to an approved GitHub org is sorted out). In local mode there are no branches, pushes or PRs: commits go straight to local `main`, one per reviewer-approved task, and nothing is ever pushed. The human reviews the commit range instead of a PR. To go back to the PR flow, change the line above to `Mode: pr`.
+**Mode: local** (temporary, until access to an approved GitHub org is sorted out). Nothing is ever pushed and no PRs are opened. Work still happens on a local branch `change/<name>`, one commit per reviewer-approved task, never directly on `main` (the `npm run check` gate in "Rules for every agent" applies before each task commit, the merge and the archive commit). The human makes exactly two decisions after the spec confirm: (1) **merging `change/<name>` into local `main`** and (2) **archiving the spec** (`/opsx:archive`, which merges delta specs into `openspec/specs/`). Agents ask for each with AskUserQuestion and never merge or archive on their own. To go back to the PR flow, change the line above to `Mode: pr`.
 
-The rest of this section and the branch rules apply only in `Mode: pr`.
+The rest of this section and the push/PR rules apply only in `Mode: pr`.
 
 ## Pull requests and merge policy
 

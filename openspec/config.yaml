@@ -16,9 +16,9 @@ rules:
   design:
     - Keep it short; record only decisions a reviewer or implementer needs.
   tasks:
-    - Prefix each task with a tier tag: [S] mechanical/single-file, [M] normal feature work in a few files, [L] major refactoring, cross-cutting or risky (split further where it can be done safely; otherwise it goes to the senior implementer).
-    - Add [UI] to tasks that change visuals and name the design/<change-name>/ file they implement.
-    - Each task lists the spec scenarios it covers and includes its tests; tests are part of the task, not a separate later task.
+    - "Prefix each task with a tier tag: [S] mechanical/single-file, [M] normal feature work in a few files, [L] major refactoring, cross-cutting or risky (split further where it can be done safely; otherwise it goes to the senior implementer)."
+    - "Add [UI] to tasks that change visuals and name the design/<change-name>/ file they implement."
+    - "Each task lists the spec scenarios it covers and includes its tests; tests are part of the task, not a separate later task."
     - Size tasks so one subagent can finish one in a single pass; order them by dependency and note which are independent.
 
 operations:
