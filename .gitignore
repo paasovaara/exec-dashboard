@@ -37,3 +37,7 @@ supabase/snippets/
 playwright-report/
 test-results/
 blob-report/
+
+# Vitest
+.vitest/
+*.tsbuildinfo

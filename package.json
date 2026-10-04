@@ -9,6 +9,8 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace=apps/frontend",
+    "dev:backend": "DYNAMODB_ENDPOINT=${DYNAMODB_ENDPOINT:-http://localhost:8000} npm run dev --workspace=apps/backend",
+    "dev:all": "(npm run db:up || (echo 'dev:all: could not start the local data store (DynamoDB Local via Docker). Is Docker running and are you logged in to docker.artifacts.oura.cloud?' >&2; exit 1)) && exec concurrently --kill-others-on-fail -n backend,frontend,ready \"npm run dev:backend\" \"npm run dev\" \"tsx apps/backend/scripts/wait-for-backend.ts\"",
     "build": "npm run build --workspace=apps/frontend",
     "preview": "npm run preview --workspace=apps/frontend",
     "lint": "npm run lint --workspaces --if-present",
@@ -16,10 +18,14 @@
     "test:e2e": "npm run test:e2e --workspace=apps/frontend --",
     "typecheck": "tsc -b apps/frontend && npm run typecheck --workspaces --if-present",
     "check": "npm run lint && npm run typecheck && npm test && npm run test:e2e",
-    "seed:from-dump": "tsx scripts/seed-from-localstore.ts"
+    "seed:from-dump": "tsx scripts/seed-from-localstore.ts",
+    "db:up": "docker compose up -d --wait dynamodb-local",
+    "db:down": "docker compose down",
+    "db:reset": "npm run db:down && npm run db:up"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.49.4",
+    "concurrently": "10.0.5",
     "dotenv": "^16.4.7",
     "tsx": "^4.19.4"
   }
