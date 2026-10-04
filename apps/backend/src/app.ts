@@ -2,6 +2,7 @@ import type { Logger } from '@aws-lambda-powertools/logger'
 import { randomUUID } from 'node:crypto'
 import { DescribeTableCommand } from '@aws-sdk/client-dynamodb'
 import { Hono } from 'hono'
+import { matchedRoutes } from 'hono/route'
 import type { DbClients } from './config.ts'
 
 export interface AppDeps {
@@ -12,7 +13,7 @@ export interface AppDeps {
 }
 
 export interface AppEnv {
-  Variables: { correlationId: string }
+  Variables: { correlationId: string; userId?: string }
 }
 
 export const CORRELATION_HEADER = 'x-correlation-id'
@@ -40,15 +41,31 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
     const start = performance.now()
     await next()
 
+    // Determine the matched route pattern: if only the global '*' or '/*' matched, use 'unmatched'.
+    const routes = matchedRoutes(c as never)
+    const currentRouteIndex = c.req.routeIndex
+    let route = 'unmatched'
+    if (currentRouteIndex >= 0 && routes[currentRouteIndex]) {
+      const matchedPath = routes[currentRouteIndex].path
+      if (matchedPath !== '*' && matchedPath !== '/*') {
+        route = matchedPath
+      }
+    }
+
     // Hono routes handler errors to onError, so this runs exactly once, also for 500s.
     // Deliberately logs no headers or bodies.
-    logger.info('request completed', {
+    const logData: Record<string, unknown> = {
       correlationId,
       method: c.req.method,
-      path: c.req.path,
+      route,
       status: c.res.status,
       durationMs: Math.round((performance.now() - start) * 1000) / 1000,
-    })
+    }
+    const userId = c.get('userId')
+    if (userId !== undefined) {
+      logData.userId = userId
+    }
+    logger.info('request completed', logData)
   })
 
   // Unauthenticated and returns no user data: only status and version, never error detail.

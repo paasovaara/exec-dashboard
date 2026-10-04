@@ -28,7 +28,7 @@ Two chains can run in parallel because they touch disjoint files:
 
 ## 2. Logging and auth
 
-- [ ] 2.1 [S] **Route pattern in the request log.**
+- [x] 2.1 [S] **Route pattern in the request log.**
   - In `apps/backend/src/app.ts`, log `route` (the matched pattern via `hono/route`, or `unmatched`) instead of `path`. Log `userId` when `c.var.userId` is set (design §9); extend `AppEnv` with an optional `userId`.
   - Update `src/app.test.ts` and `src/health.test.ts` for these backend-api scenarios: request is logged (route `/health`), unmatched path not logged verbatim, sensitive headers not logged.
   - Verify: `npm test -w @exec-dashboard/backend` passes.
