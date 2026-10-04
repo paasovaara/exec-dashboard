@@ -40,7 +40,7 @@ describe('GET /health', () => {
     const res = await app.request('/health', { headers: { 'x-correlation-id': 'h-1' } })
     expect(res.headers.get('x-correlation-id')).toBe('h-1')
     expect(logs()).toHaveLength(1)
-    expect(logs()[0]).toMatchObject({ path: '/health', status: 200, correlationId: 'h-1' })
+    expect(logs()[0]).toMatchObject({ route: '/health', status: 200, correlationId: 'h-1' })
   })
 
   it('returns 503 unavailable within 3 s when the data store is unreachable (Data store unreachable)', async () => {

@@ -1,18 +1,26 @@
 import type { Logger } from '@aws-lambda-powertools/logger'
 import { randomUUID } from 'node:crypto'
 import { DescribeTableCommand } from '@aws-sdk/client-dynamodb'
-import { Hono } from 'hono'
+import { Hono, type Context } from 'hono'
+import { routePath } from 'hono/route'
+import { authMiddleware, type Authenticator } from './auth/authenticator.ts'
 import type { DbClients } from './config.ts'
+import { syncRoutes } from './sync/routes.ts'
+import { createSyncStore, type SyncStore } from './sync/store.ts'
 
 export interface AppDeps {
   db: DbClients
   tableName: string
   logger: Logger
   version: string
+  /** Absent means every protected route returns 401 (fail closed). */
+  authenticator?: Authenticator
+  /** Defaults to a DynamoDB-backed store built from `db` and `tableName`; injectable for tests. */
+  store?: SyncStore
 }
 
 export interface AppEnv {
-  Variables: { correlationId: string }
+  Variables: { correlationId: string; userId?: string }
 }
 
 export const CORRELATION_HEADER = 'x-correlation-id'
@@ -40,16 +48,34 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
     const start = performance.now()
     await next()
 
+    // If only the global '*' or '/*' matched, report 'unmatched'.
+    const matched = routePath(c as Context<AppEnv>)
+    const route = matched === '' || matched === '*' || matched === '/*' ? 'unmatched' : matched
+
     // Hono routes handler errors to onError, so this runs exactly once, also for 500s.
     // Deliberately logs no headers or bodies.
-    logger.info('request completed', {
+    const logData: Record<string, unknown> = {
       correlationId,
       method: c.req.method,
-      path: c.req.path,
+      route,
       status: c.res.status,
       durationMs: Math.round((performance.now() - start) * 1000) / 1000,
-    })
+    }
+    const userId = c.get('userId')
+    if (userId !== undefined) {
+      logData.userId = userId
+    }
+    logger.info('request completed', logData)
   })
+
+  // Everything except /health requires sign-in; data routes are added under /sync/* and /export.
+  // Note: an unknown path under /sync/* is rejected/404ed with the matched pattern '/sync/*' as its
+  // log `route`, never the concrete path.
+  const auth = authMiddleware(deps.authenticator)
+  app.use('/sync/*', auth)
+  app.use('/export', auth)
+
+  app.route('/', syncRoutes(deps.store ?? createSyncStore({ doc: deps.db.doc, tableName: deps.tableName }), logger))
 
   // Unauthenticated and returns no user data: only status and version, never error detail.
   app.get('/health', async (c) => {

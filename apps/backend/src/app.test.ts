@@ -72,11 +72,12 @@ describe('request logging', () => {
       version: '9.9.9',
       correlationId: 'req-1',
       method: 'GET',
-      path: '/__ok',
+      route: '/__ok',
       status: 200,
     })
     expect(typeof all[0]?.timestamp).toBe('string')
     expect(typeof all[0]?.durationMs).toBe('number')
+    expect(all[0]).not.toHaveProperty('userId')
   })
 
   it('does not log sensitive headers or bodies', async () => {
@@ -92,6 +93,44 @@ describe('request logging', () => {
     expect(joined).not.toContain('cookie-marker')
     expect(joined).not.toContain('request-body-marker')
     expect(joined).not.toContain('response-body-marker')
+  })
+
+  it('logs unmatched route for 404 responses', async () => {
+    const { app, logs, lines } = setup()
+    const res = await app.request('/does-not-exist/abc123?q=secretq')
+    expect(res.status).toBe(404)
+    const all = logs()
+    expect(all).toHaveLength(1)
+    expect(all[0]).toMatchObject({ route: 'unmatched', status: 404 })
+    const joined = lines.join('\n')
+    expect(joined).not.toContain('abc123')
+    expect(joined).not.toContain('secretq')
+  })
+
+  it('logs route pattern for parameterized routes', async () => {
+    const { app, logs, lines } = setup()
+    app.get('/__items/:id', (c) => c.json({ item: c.req.param('id') }))
+    const res = await app.request('/__items/xyz789?q=secretq')
+    expect(res.status).toBe(200)
+    const all = logs()
+    expect(all).toHaveLength(1)
+    expect(all[0]).toMatchObject({ route: '/__items/:id' })
+    const joined = lines.join('\n')
+    expect(joined).not.toContain('xyz789')
+    expect(joined).not.toContain('secretq')
+  })
+
+  it('logs userId when set in context', async () => {
+    const { app, logs } = setup()
+    app.get('/__authenticated', (c) => {
+      c.set('userId', 'u1')
+      return c.json({ ok: true })
+    })
+    const res = await app.request('/__authenticated')
+    expect(res.status).toBe(200)
+    const all = logs()
+    expect(all).toHaveLength(1)
+    expect(all[0]).toMatchObject({ route: '/__authenticated', userId: 'u1' })
   })
 })
 
@@ -123,7 +162,7 @@ describe('safe error responses', () => {
     expect(errors).toHaveLength(1)
     expect(errors[0]).toMatchObject({ correlationId: 'boom-1' })
     expect(JSON.stringify(errors[0])).toContain('secret /Users/x/file.ts detail')
-    const requests = all.filter((l) => l.path === '/__boom')
+    const requests = all.filter((l) => l.route === '/__boom')
     expect(requests).toHaveLength(1)
     expect(requests[0]).toMatchObject({ status: 500, correlationId: 'boom-1' })
   })

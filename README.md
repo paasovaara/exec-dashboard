@@ -171,6 +171,98 @@ The backend (`apps/backend`, Hono on Node) runs against DynamoDB Local in Docker
 
 `npm test` and `npm run check` need DynamoDB Local running (`npm run db:up`).
 
+### Local API
+
+The backend exposes a **data sync API** for local testing. All endpoints except `GET /health` require sign-in.
+
+**Endpoints:**
+
+- **`GET /health`** — no sign-in required. Returns `200` with `{"status":"ok","version":"..."}` when the data store is reachable and the table exists, otherwise `503` with `{"status":"unavailable","version":"..."}`.
+- **`POST /sync/push`** — upload up to 100 changes (≤ 1 MiB total):
+  - Body: `{ "changes": [ /* array of changes */ ] }`
+  - Returns per-change results: `{ "results": [ { "index": ..., "status": "applied"|"duplicate"|"rejected", ... } ], "cursor": "..." }`
+- **`GET /sync/pull?since=<cursor>&limit=<1-500>`** — download snapshots of entities changed since a given cursor:
+  - Returns: `{ "entities": [ /* array of snapshots */ ], "cursor": "...", "hasMore": true|false }`
+  - Keep pulling while `hasMore` is true, updating `since` to the new cursor each time
+- **`GET /export`** — download all your data (entities including deleted, full change history) as a JSON file
+
+**Sign-in:**
+
+Pass `Authorization: Bearer dev:<userId>` with each protected request. The `<userId>` must be 1–64 alphanumeric characters, hyphens, or underscores.
+
+The backend refuses to start with `AUTH_MODE=dev` unless:
+- `DYNAMODB_ENDPOINT` is a loopback address (`localhost`, `127.0.0.1`, or `::1`)
+- `NODE_ENV` is not `production`
+
+Without `AUTH_MODE`, all protected endpoints return 401. `npm run dev:all` and `npm run dev:backend` set `AUTH_MODE=dev` by default.
+
+**Example: push one task and pull it back**
+
+Start DynamoDB Local (no-op if already running):
+
+```bash
+npm run db:up
+```
+
+In another terminal, start the backend:
+
+```bash
+npm run dev:backend
+```
+
+The backend logs a JSON line with `"message":"server listening"` when ready. Verify it is healthy:
+
+```bash
+curl -s http://127.0.0.1:8787/health
+```
+
+(Alternatively, use `npm run dev:all` to start DynamoDB Local, backend, and frontend in one command.)
+
+This example uses `uuidgen` and `jq`. Create IDs and sign-in token:
+
+```bash
+USER_ID="readme-demo"
+TASK_ID=$(uuidgen | tr A-Z a-z)
+CHANGE_ID=$(uuidgen | tr A-Z a-z)
+AUTH_HEADER="Authorization: Bearer dev:${USER_ID}"
+```
+
+Push a task upsert:
+
+```bash
+curl -s -X POST http://127.0.0.1:8787/sync/push \
+  -H "${AUTH_HEADER}" \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"changes\": [
+      {
+        \"changeId\": \"${CHANGE_ID}\",
+        \"deviceId\": \"laptop\",
+        \"hlc\": { \"wallMs\": 1730000000000, \"counter\": 0 },
+        \"entityType\": \"task\",
+        \"entityId\": \"${TASK_ID}\",
+        \"op\": \"upsert\",
+        \"fields\": {
+          \"title\": \"Try the API\",
+          \"urgency\": true,
+          \"importance\": true
+        }
+      }
+    ]
+  }"
+```
+
+Verify the push succeeded (response should include `"status":"applied"`). Then pull the task back:
+
+```bash
+curl -s "http://127.0.0.1:8787/sync/pull?limit=100" \
+  -H "${AUTH_HEADER}" | jq --arg id "$TASK_ID" '.entities[] | select(.entityId==$id)'
+```
+
+Stop the backend when done (e.g., Ctrl-C if run in the foreground).
+
+For the exact entity and change schemas, see `packages/shared/src/sync/change.ts` and `packages/shared/src/sync/entities.ts`.
+
 ---
 
 ## LocalStorage fallback

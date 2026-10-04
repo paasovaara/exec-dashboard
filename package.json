@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace=apps/frontend",
-    "dev:backend": "DYNAMODB_ENDPOINT=${DYNAMODB_ENDPOINT:-http://localhost:8000} npm run dev --workspace=apps/backend",
+    "dev:backend": "AUTH_MODE=${AUTH_MODE:-dev} DYNAMODB_ENDPOINT=${DYNAMODB_ENDPOINT:-http://localhost:8000} npm run dev --workspace=apps/backend",
     "dev:all": "(npm run db:up || (echo 'dev:all: could not start the local data store (DynamoDB Local via Docker). Is Docker running and are you logged in to docker.artifacts.oura.cloud?' >&2; exit 1)) && exec concurrently --kill-others-on-fail -n backend,frontend,ready \"npm run dev:backend\" \"npm run dev\" \"tsx apps/backend/scripts/wait-for-backend.ts\"",
     "build": "npm run build --workspace=apps/frontend",
     "preview": "npm run preview --workspace=apps/frontend",

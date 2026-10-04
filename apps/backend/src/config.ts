@@ -9,6 +9,7 @@ const envSchema = z.object({
   DYNAMODB_ENDPOINT: z.string().url().optional(),
   TABLE_NAME: z.string().min(1).default('exec-dashboard-local'),
   AWS_REGION: z.string().min(1).default('eu-north-1'),
+  AUTH_MODE: z.enum(['dev']).optional(),
   PORT: z.coerce.number().int().min(1).max(65535).default(8787),
 })
 
@@ -18,6 +19,8 @@ export interface Config {
   tableName: string
   region: string
   port: number
+  /** Sign-in mode. Unset means no authenticator: every protected route returns 401. */
+  authMode: 'dev' | undefined
   /**
    * Static dummy credentials, present ONLY when a local endpoint is configured
    * (DynamoDB Local accepts anything). Never set against real AWS, which would
@@ -33,6 +36,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     TABLE_NAME: env.TABLE_NAME || undefined,
     AWS_REGION: env.AWS_REGION || undefined,
     PORT: env.PORT || undefined,
+    AUTH_MODE: env.AUTH_MODE || undefined,
   })
   // Dummy credentials are only valid against DynamoDB Local; real AWS would reject them,
   // so fail fast instead of letting a misconfigured env reach the cloud.
@@ -50,6 +54,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     tableName: parsed.TABLE_NAME,
     region: parsed.AWS_REGION,
     port: parsed.PORT,
+    authMode: parsed.AUTH_MODE,
     credentials: parsed.DYNAMODB_ENDPOINT
       ? { accessKeyId: DUMMY_CREDENTIAL, secretAccessKey: DUMMY_CREDENTIAL }
       : undefined,
